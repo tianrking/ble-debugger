@@ -50,18 +50,36 @@ class BleScannerController(private val context: Context) {
 
         val scanner = btAdapter.bluetoothLeScanner
         if (scanner != null && !isBleScanning) {
-            val settings = ScanSettings.Builder()
-                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-                .setLegacy(false)
-                .setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED)
-                .build()
-            runCatching {
-                scanner.startScan(null, settings, leCallback)
-                isBleScanning = true
+            val extendedSettings = if (btAdapter.isLeExtendedAdvertisingSupported) {
+                ScanSettings.Builder()
+                    .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                    .setLegacy(false)
+                    .setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED)
+                    .build()
+            } else null
+
+            if (extendedSettings != null) {
+                val startedExt = runCatching {
+                    scanner.startScan(null, extendedSettings, leCallback)
+                    true
+                }.getOrDefault(false)
+                if (startedExt) {
+                    isBleScanning = true
+                }
+            }
+            if (!isBleScanning) {
+                val fallbackSettings = ScanSettings.Builder()
+                    .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                    .build()
+                isBleScanning = runCatching {
+                    scanner.startScan(null, fallbackSettings, leCallback)
+                    true
+                }.getOrDefault(false)
             }
         }
 
         // Also emit bonded Classic BT devices immediately
+        var classicStarted = false
         runCatching {
             btAdapter.bondedDevices?.forEach { emitClassicDevice(it, -55) }
             if (!classicReceiverRegistered) {
@@ -69,9 +87,13 @@ class BleScannerController(private val context: Context) {
                 context.registerReceiver(classicReceiver, filter)
                 classicReceiverRegistered = true
             }
-            if (!btAdapter.isDiscovering) btAdapter.startDiscovery()
+            if (!btAdapter.isDiscovering) {
+                classicStarted = btAdapter.startDiscovery()
+            } else {
+                classicStarted = true
+            }
         }
-        return true
+        return isBleScanning || classicStarted
     }
 
     fun stopScanning() {
@@ -129,6 +151,14 @@ class BleScannerController(private val context: Context) {
                 lastSeenNs = System.nanoTime()
             )
             _results.tryEmit(scanned)
+        }
+
+        override fun onBatchScanResults(results: MutableList<ScanResult>) {
+            results.forEach { onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, it) }
+        }
+
+        override fun onScanFailed(errorCode: Int) {
+            isBleScanning = false
         }
     }
 

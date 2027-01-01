@@ -218,27 +218,22 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             _uiState.update { it.copy(scope = it.scope.copy(activeSchema = savedSchema)) }
         }
 
-        val isFirstLaunch = !app.store.hasCompletedFirstLaunch()
-        if (isFirstLaunch) {
-            app.store.markFirstLaunchCompleted()
-            enterDemoSandboxState(showToastMsg = false)
-        } else {
-            // Subsequent launches stay cleanly in Live BLE mode with zero demo artifacts
-            _uiState.update {
-                it.copy(
-                    currentTab = MainTab.SCAN,
-                    isDemoMode = false,
-                    isScanning = false,
-                    devices = emptyList(),
-                    pinnedRssiAddresses = emptyList(),
-                    sessions = emptyList(),
-                    activeSessionId = "",
-                    scope = ScopeUiState(activeSchema = savedSchema ?: BinaryProtocolDecoder.defaultFocSchema),
-                    benchmark = idleBenchmarkMetrics(),
-                    aiHeatmap = emptyList(),
-                    aiInference = null
-                )
-            }
+        // Always start directly in clean Live BLE mode; Sandbox Demo is strictly manual opt-in
+        app.store.markFirstLaunchCompleted()
+        _uiState.update {
+            it.copy(
+                currentTab = MainTab.SCAN,
+                isDemoMode = false,
+                isScanning = false,
+                devices = emptyList(),
+                pinnedRssiAddresses = emptyList(),
+                sessions = emptyList(),
+                activeSessionId = "",
+                scope = ScopeUiState(activeSchema = savedSchema ?: BinaryProtocolDecoder.defaultFocSchema),
+                benchmark = idleBenchmarkMetrics(),
+                aiHeatmap = emptyList(),
+                aiInference = null
+            )
         }
         observeRealBleEvents()
         startSignalAndRssiEngine()

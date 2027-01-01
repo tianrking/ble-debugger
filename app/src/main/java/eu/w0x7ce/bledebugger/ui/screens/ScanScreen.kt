@@ -210,7 +210,13 @@ fun ScanScreen(
                             .clip(RoundedCornerShape(10.dp))
                             .background(LabColors.CardElevated)
                             .border(0.75.dp, LabColors.HairlineStrong, RoundedCornerShape(10.dp))
-                            .clickable { viewModel.toggleScanning() }
+                            .clickable {
+                                if (!state.isDemoMode && !state.isScanning) {
+                                    onRequestRealBleScan()
+                                } else {
+                                    viewModel.toggleScanning()
+                                }
+                            }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Text(
@@ -224,11 +230,11 @@ fun ScanScreen(
             }
 
             Spacer(Modifier.height(10.dp))
-            // Sleek Data Source Switcher: Sandbox Demo ↔ Real Hardware BLE!
+            // Live BLE 5.0 is primary default (left); Sandbox Demo is strictly manual opt-in (right)
             val demoLbl = stringResource(R.string.scan_mode_demo)
             val realLbl = stringResource(R.string.scan_mode_real)
             SegmentedControl(
-                items = listOf(true, false),
+                items = listOf(false, true),
                 selectedItem = state.isDemoMode,
                 labelProvider = { if (it) demoLbl else realLbl },
                 onSelect = { wantDemo ->
