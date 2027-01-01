@@ -1,37 +1,199 @@
-# BleDeck — Android 硬核蓝牙协议分析与调试台
+<div align="center">
 
-> **Play 商店标题**：`BleDeck: BLE & BT Protocol Lab`
-> **Application ID**：`eu.w0x7ce.bledeck`（测试包：`eu.w0x7ce.bledeck.tests`）
-> **内购商品 ID**：`eu.w0x7ce.bledeck.pro.lifetime` / `eu.w0x7ce.bledeck.pro.yearly`
-> **目标系统**：Android 8.0+（`minSdk = 26`，`targetSdk = 35`，`compileSdk = 35`）
+<img src="docs/bledeck_logo.png" alt="BleDeck Logo" width="128" />
 
-## 核心架构与功能
-- **Precision Lab Dark UI**（Jetpack Compose Material 3）：高对比度等宽排版（`tnum`），统一方向色彩编码（TX 蓝 `#38BDF8` / RX 绿 `#22C55E` / SYS 琥珀 `#F59E0B` / ERR 红 `#EF4444` / CRC·AI 紫 `#A78BFA`）。
-- **Scan（双模扫描雷达）**：BLE 5.0 扩展广播（`setLegacy(false)` + `PHY_LE_ALL_SUPPORTED` + `SCAN_MODE_LOW_LATENCY`）+ Classic BT 扫描、API 31+ `neverForLocation` 免定位权限、离线 SIG Company ID / IEEE OUI / 标准 UUID 字典、Kalman RSSI 滤波与实时多设备追踪曲线、TLV 逐字节高亮 **RAW AD Inspector**（内置 iBeacon / Eddystone / Apple Continuity / BTHome v2 / RuuviTag RAWv2 解码）。
-- **Debug（最优双模工作台）**：
-  - **控制台 Terminal**：绑定 `TX⇄RX` 通道指示条 + 大屏实时滚动方向色日志 + 内联最新 TX→RX RTT/超时状态条 + 可折叠快捷指令矩阵（含 1Hz 循环）+ 底部常驻单行发包栏（`W/WNR`、`+CRC16/+CCITT/+CRC8/+SUM8/+XOR8/+CRLF/Raw`）。
-  - **GATT 服务树**：标准 UUID 翻译、紧凑权限徽章（`R W WNR N I AUTH`）、多格式切换（`HEX/TXT/i16/f32`）、一键 `★ 设为控制台通道`，底部常驻 3 行 **Mini Trace** 实时回显，无需切页确认回包。
-  - **防踩坑内核**：`Coroutines Channel` 串行化 GATT 操作队列、反射 `refresh()` 清缓存、Error `8/19/22/62/133/137/257` 中英文原因诊断弹窗、Classic SPP (`00001101-...`) 串口复用。
-- **Scope（60fps 协议示波器）**：
-  - 预分配 `FloatArray` 无锁环形缓冲区（`LockFreeRingBuffer`）直驱 Compose `Canvas`，零 GC 抖动。
-  - 支持 VOFA+ FireWater / Arduino 文本流 + 声明式二进制结构体 Schema（帧头同步、CRC 校验、字节序、缩放与 `bitfield8` 状态灯）。
-  - 自由滚动 / 边沿触发、Freeze 冻结抓帧、**双游标 A/B 测 `Δt` / `1/Δt Hz` / `Δy`**、故障尖峰注入、全屏大屏与横屏自适应、导出 `.csv` / `.json` / `.mcap.json`。
-- **Lab（测试实验室）**：
-  - **Benchmark**：MTU (`23/128/247/517`)、PHY (`1M/2M/Coded S8`)、Priority (`HIGH/BALANCED/LOW_POWER`) 调优 + 吞吐/丢包率 + **Jitter 抖动直方图** + Markdown 报告导出。
-  - **BLE Macro**：7 步可视化回归流水线 + JSON 导出 + 实时 PASS/FAIL/耗时回显。
-  - **GATT Server 虚拟外设模拟器**：真实 `BluetoothGattServer` + `BluetoothLeAdvertiser`（FOC 电机 / NUS / 心率 / 电池 4 套模板）+ 内置零硬件演示信号源。
-  - **AI 协议逆向 & 抓包**：本地字节熵热力图、固定帧头与 CRC16/CRC8 自动暴力匹配、BYOK LLM Prompt 生成、一键导入 Scope、Wireshark `.pcapng` 导出。
+# BleDeck
 
-## 本地构建与测试
-```bash
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-./gradlew assembleDebug testDebugUnitTest --no-daemon \
-  -Dhttp.proxyHost= -Dhttp.proxyPort= -Dhttps.proxyHost= -Dhttps.proxyPort=
+**BleDeck: BLE & BT Protocol Lab**
+
+面向嵌入式固件工程师、机器人开发者与蓝牙协议极客的 **Android 原生硬核蓝牙协议分析与调试台**。
+免 Root，全 Android 原生满血能力：融合 **nRF Connect 底层透视 + VOFA+ 60fps 实时示波器 + 二进制协议拆包器 + 自动化固件回归测试台 + GATT 虚拟外设模拟器**。
+
+<p>
+  <img src="https://img.shields.io/badge/Platform-Android%208.0%E2%80%9315-30D158?style=flat-square&logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/Kotlin-2.1.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose%20M3-2997FF?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Compose" />
+  <img src="https://img.shields.io/badge/Package-eu.w0x7ce.bledeck-161D28?style=flat-square" alt="Package" />
+  <img src="https://img.shields.io/badge/BLE%20Scan-neverForLocation-32D2C4?style=flat-square" alt="neverForLocation" />
+</p>
+
+</div>
+
+---
+
+## 📸 真机实拍预览（Apple × Nordic 精密暗黑设计系统）
+
+| Scanner · 双模雷达与 4 槽位 RSSI 曲线 | Debug · 实时 TX/RX/NTF 灯与双模控制台 | Scope · 60fps 渐变示波器与双游标 | Lab · 压测 / 宏 / 模拟器 / AI 逆向 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01_scan.png" width="210" alt="Scan Radar" /> | <img src="docs/screenshots/02_debug.png" width="210" alt="Debug Terminal" /> | <img src="docs/screenshots/03_scope.png" width="210" alt="Scope Oscilloscope" /> | <img src="docs/screenshots/04_lab.png" width="210" alt="Protocol Lab" /> |
+
+---
+
+## 🧭 产品标识与商业化规划
+
+| 项目 | 定义 |
+| --- | --- |
+| 产品名称 | **BleDeck**（Google Play 标题：`BleDeck: BLE & BT Protocol Lab`） |
+| Application ID | `eu.w0x7ce.bledeck`（测试目标：`eu.w0x7ce.bledeck.tests`） |
+| 内购商品前缀 | `eu.w0x7ce.bledeck.pro.*`（买断：`eu.w0x7ce.bledeck.pro.lifetime` / 年付：`eu.w0x7ce.bledeck.pro.yearly`） |
+| 系统与编译 | `minSdk = 26` · `targetSdk = 35` · `compileSdk = 35` · Gradle `8.11.1` · AGP `8.7.3` |
+| 核心技术栈 | Kotlin `2.1.0` · Jetpack Compose BOM `2025.01.01` (Material 3) · Coroutines/Flow `1.10.1` · Kotlinx Serialization `1.8.0` |
+| 视觉系统 | **Precision Dark UI（Apple × Nordic）** — `#090C11` 黑曜石基底、半透明发丝描边、等宽 `tnum` 排版、方向语义色（`TX #2997FF` / `RX #30D158` / `NTF #32D2C4` / `SYS #FF9F0A` / `ERR #FF453A` / `AI·CRC #BF5AF2`） |
+
+---
+
+## 🏗️ 总体架构设计
+
+```mermaid
+flowchart TB
+    subgraph UI["UI Layer (Jetpack Compose Material 3)"]
+        Scan["ScanScreen<br/>BLE 5.0 + Classic / 4-Slot RSSI / RAW AD TLV"]
+        Debug["DebugScreen<br/>TX·RX·NTF LEDs / Terminal / GATT Tree"]
+        Scope["ScopeScreen<br/>60fps Canvas / Cursors A·B / Bitfield LEDs"]
+        Lab["LabScreen<br/>Benchmark / Macro / Virtual GATT / AI Reverse"]
+    end
+
+    subgraph State["Presentation & State (Unidirectional MVI)"]
+        VM["BleDeckViewModel<br/>StateFlow · Pre-allocated RingBuffers · Demo/Real Switch"]
+    end
+
+    subgraph Engines["Hardware & Sandbox Engines (core/ble)"]
+        Scanner["BleScannerController<br/>setLegacy(false) · PHY_LE_ALL"]
+        Gatt["SerialGattEngine<br/>Coroutines Channel Queue · refresh()"]
+        SPP["ClassicSppClient<br/>RFCOMM Socket Stream"]
+        Server["GattServerSimulator<br/>BluetoothGattServer + Advertiser"]
+        Demo["DemoSignalGenerator<br/>Zero-Hardware Sandbox"]
+    end
+
+    subgraph Protocol["Protocol, DSP & Export Pipeline (core/protocol · dict · export)"]
+        Dict["BluetoothDictionaries<br/>SIG Company · IEEE OUI · GATT 133 Diag"]
+        Ad["AdRecordParser<br/>TLV · iBeacon · Eddystone · Ruuvi · Continuity"]
+        Dec["BinaryProtocolDecoder<br/>VOFA+ Text + Struct/Bitfield Schema"]
+        Crc["ChecksumEngine<br/>CRC8 / CRC16-Modbus·CCITT / SUM8 / XOR8"]
+        Ring["LockFreeRingBuffer<br/>Zero-GC FloatArray (60fps)"]
+        AI["AiProtocolAnalyzer<br/>Byte Heatmap · Header & CRC Matcher"]
+        Exp["CaptureExporter<br/>CSV · JSON · MCAP · PCAPNG · MD"]
+    end
+
+    subgraph Storage["Offline Local Storage (core/storage)"]
+        Store["BleDeckStore<br/>Favorites · QuickCommands · Schemas · Macros"]
+    end
+
+    UI --> VM
+    VM --> Engines
+    VM --> Protocol
+    VM --> Storage
+    Gatt --> Ring
+    Demo --> Ring
+    Ring -. "Zero-GC Copy" .-> Scope
+    Dict --> Scanner
+    Ad --> Scanner
+    Crc --> Dec
+    Dec --> AI
 ```
-（若 `~/.gradle/gradle.properties` 中的代理已恢复正常，无需附加 `-Dhttp.proxy*` 参数。）
 
-## 安装到已连接设备
+---
+
+## 📂 目录结构
+
+```text
+BleDeck/
+├── app/src/main/java/eu/w0x7ce/bledeck/
+│   ├── BleDeckApplication.kt          # 应用级依赖容器（Scanner / SerialGatt / Server / Store）
+│   ├── MainActivity.kt                # Edge-to-Edge 深色状态栏 + API 31+ neverForLocation 权限流
+│   ├── core/
+│   │   ├── ble/
+│   │   │   ├── BleScannerController.kt    # BLE 5.0 扩展广播 + Classic BT 双模扫描
+│   │   │   ├── SerialGattEngine.kt        # Coroutines Channel 串行化 GATT 状态机 + refresh()
+│   │   │   ├── ClassicSppClient.kt        # Classic BT SPP / RFCOMM 协程流
+│   │   │   ├── GattServerSimulator.kt     # 虚拟外设模拟器（BluetoothGattServer + Advertiser）
+│   │   │   └── DemoSignalGenerator.kt     # 零硬件沙盒演示信号源（FOC 波形 / RSSI / ACK·超时）
+│   │   ├── dict/
+│   │   │   └── BluetoothDictionaries.kt   # 离线 SIG Company ID / IEEE OUI / UUID / GATT 错误码诊断
+│   │   ├── model/
+│   │   │   └── Models.kt                  # 全量不可变状态模型与 @Serializable 协议结构
+│   │   ├── protocol/
+│   │   │   ├── AdRecordParser.kt          # TLV 原始广播逐字节解析 + 主流信标解码插件
+│   │   │   ├── ChecksumEngine.kt          # CRC8 / CRC16-Modbus / CCITT / SUM8 / XOR8 + 多格式编解码
+│   │   │   ├── BinaryProtocolDecoder.kt   # 双模解析（VOFA+ FireWater 文本流 + 二进制 Struct Schema）
+│   │   │   ├── LockFreeRingBuffer.kt      # 预分配 FloatArray 环形缓冲区（60fps 零 GC）
+│   │   │   ├── KalmanRssiFilter.kt        # 1D 卡尔曼 RSSI 滤波与路径损耗测距
+│   │   │   └── AiProtocolAnalyzer.kt      # 本地字节熵热力图 + 帧头/CRC 自动推断 + BYOK Prompt
+│   │   ├── export/
+│   │   │   └── CaptureExporter.kt         # CSV / JSON / MCAP / PCAPNG / Markdown / Macro + ShareSheet
+│   │   └── storage/
+│   │       └── BleDeckStore.kt            # 100% 本地离线持久化（零埋点、零广告）
+│   └── ui/
+│       ├── theme/BleDeckTheme.kt          # Apple × Nordic 色彩与等宽排版令牌
+│       ├── components/PrecisionComponents.kt  # SegmentedControl / SignalBars / ActivityLedPill / TerminalRow
+│       ├── BleDeckApp.kt                  # 4-Tab 极简底部导航 + 横屏全屏示波器自适应 + Toast 胶囊
+│       ├── BleDeckViewModel.kt            # 单向数据流状态中枢（Demo ↔ 实机 BLE / 速率统计 / 宏执行）
+│       └── screens/
+│           ├── ScanScreen.kt              # 4 槽位 RSSI 追踪雷达 / 寻物声呐 / Sparkline / RAW AD Sheet
+│           ├── DebugScreen.kt             # 最优双模工作台（控制台 Terminal ⇄ GATT 服务树 + Mini Trace）
+│           ├── ScopeScreen.kt             # 60fps 示波器 / 双游标 A·B / 边沿触发 / Bitfield 状态灯
+│           └── LabScreen.kt               # 吞吐抖动 Benchmark / BLE Macro / 模拟器 / AI 逆向
+├── app/src/test/java/eu/w0x7ce/bledeck/   # JUnit 4 单元测试（校验、解码、TLV、RingBuffer、AI、字典）
+└── docs/
+    ├── bledeck_logo.png                   # BleDeck 品牌图标
+    └── screenshots/                       # 真机实拍截图（Scan / Debug / Scope / Lab）
+```
+
+---
+
+## ✨ 全部核心特性亮点
+
+### 1. Scanner — 双模全透视雷达（解决多 BLE 密集干扰）
+- 顶部内嵌 **`沙盒演示 (Demo)` ⇄ `实机蓝牙 (BLE 5.0)`** 分段开关，切到实机自动走 API 31+ `neverForLocation` 免定位权限流程。
+- **4 槽位固定色 RSSI 追踪雷达**（绿 / 蓝 / 琥珀 / 紫）：只有点击卡片 **`追踪`** 的设备才上曲线，避免办公室 30–50 台设备时曲线糊成一团；显式 `-30/-50/-70/-90 dBm` 刻度、淡色原始抖动散点 + Kalman 平滑曲线 + 右端发光实时点。
+- 支持 **`趋势曲线` / `寻物雷达`** 切换、一键收起、每张卡片自带 **4 格 RF 信号图标**与 **Mini Sparkline**、稳定排序（`固定优先 / 信号强度 / 最近活跃`）。
+- 点击 `AD xxB` 弹出 **RAW AD TLV 逐字节剖析 Sheet**，按字节段染色并同步高亮语义字段与 ASCII。
+
+### 2. Debug — 最优双模调试工作台（发包即见回包，零切页）
+- 顶部并行多设备 Tab（BLE + Classic SPP）+ **硬件级 `TX / RX / NTF` 实时活动 LED 条**（计数、`RTT ms`、`Hz`、`B/s`）。
+- **模式一 · 控制台 Terminal**：`ALL / TX / RX / NTF / ERR` 过滤 + **`冻结` 滚动** + 彩色方向徽章（`TX/RX/NTF/IND/RD/SYS/ERR`）+ 单行日志点击即复制 + 内联最近一笔事务 RTT/超时状态条 + 可折叠快捷指令（支持 **`+ 指令`** 本地持久化与 `1Hz` 循环）+ 底部常驻单行发包栏（`W/WNR`、`+CRC16/+CCITT/+CRC8/+SUM8/+XOR8/+CRLF/Raw`）。
+- **模式二 · GATT 服务树**：标准 UUID 翻译、紧凑权限徽章（`R W WNR N I AUTH`）、实时多格式解码（`HEX/TXT/i16/f32`）、一键 **`★ 绑到控制台`**；底部常驻 **3 行 Mini Trace**，点 `READ / 点测` 当场确认闭环。
+- 内置反射 `refresh()` 清除 Android GATT 脏缓存与 Error `8/19/22/62/133/137/257` 中英文诊断弹窗。
+
+### 3. Scope — 60fps 可编程协议示波器
+- `LockFreeRingBuffer` + Jetpack Compose `Canvas` 零 GC 渲染，带渐变填充阴影、边沿触发、冻结抓帧、**双游标 A/B（`Δt` / `1/Δt Hz` / `Δy`）**、故障尖峰注入、`bitfield8` 状态灯与全屏模式。
+- 一键导出 `.csv` / `.json` / `.mcap.json` 并通过 `FileProvider` 调起系统 ShareSheet。
+
+### 4. Lab — 压测、自动化宏、虚拟外设与 AI 逆向
+- **Benchmark**：MTU (`23/128/247/517`) / PHY (`1M/2M/Coded S8`) / Priority (`HIGH/BALANCED/LOW_POWER`) 调优 + 吞吐/丢包 KPI + 渐变 **Jitter 抖动直方图** + Markdown 报告导出。
+- **BLE Macro**：7 步可视化回归测试流水线 + JSON 导出分享。
+- **Virtual GATT Server**：真实 `BluetoothGattServer` + `BluetoothLeAdvertiser`（FOC 电机 / NUS / 心率 / 电池 4 套模板）+ 实时 Central 客户端计数。
+- **AI Protocol Reverse**：本地字节变化热力图、固定帧头与 CRC16/CRC8 自动暴力匹配、一键复制 BYOK LLM 分析 Prompt、一键导入 Scope，支持 Wireshark `.pcapng` 导出。
+
+---
+
+## 🔒 权限与隐私声明
+- Android 12+（API 31+）：`BLUETOOTH_SCAN` 声明 `android:usesPermissionFlags="neverForLocation"`，**免定位权限即可完整扫描 BLE 5.0 广播**。
+- Android 8.0–11（API 26–30）：按需申请 `ACCESS_FINE_LOCATION`（`maxSdkVersion="30"`）。
+- **100% 本地离线**：零广告 SDK、零埋点追踪、零强制登录，所有抓包与指令仅保存在用户设备本地。
+
+---
+
+## 🛠️ 本地构建、测试与安装
+
 ```bash
+# 环境要求：JDK 17 + Android SDK 35 (build-tools 35.0.0)
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17
+
+# 编译 Debug APK 并运行全部单元测试（10/10 PASS）
+./gradlew assembleDebug testDebugUnitTest --no-daemon
+
+# 若本地 ~/.gradle/gradle.properties 存在失效代理，可附加：
+# -Dhttp.proxyHost= -Dhttp.proxyPort= -Dhttps.proxyHost= -Dhttps.proxyPort=
+
+# 安装并启动到已连接的 Android 真机
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n eu.w0x7ce.bledeck/.MainActivity
 ```
+
+---
+
+## 🗺️ 路线图
+- [x] **v1.0**：BLE 5.0 + Classic 双模扫描、4 槽位 RSSI 雷达、RAW AD TLV、串行 GATT 内核、最优双模 Debug 控制台、60fps Scope、Lab 套件、Apple × Nordic UI、真机实测与导出
+- [ ] **v1.1**：接入 Google Play Billing 真内购（`eu.w0x7ce.bledeck.pro.*`）、Room 持久化迁移、自定义 YAML Schema 编辑器
+- [ ] **v1.2**：BLE Macro 条件分支与产线 CSV 报表、原生二进制 `.mcap` 编码器、BYOK LLM 直连（OpenAI / Gemini / DeepSeek）
