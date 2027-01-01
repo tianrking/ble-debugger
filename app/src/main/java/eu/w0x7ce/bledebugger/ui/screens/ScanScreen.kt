@@ -29,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -193,19 +192,6 @@ fun ScanScreen(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(LabColors.Surface)
-                            .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(10.dp))
-                            .clickable { viewModel.setLanguageDialogVisible(true) }
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Default.Language, contentDescription = stringResource(R.string.action_language), tint = LabColors.TextSecondary, modifier = Modifier.size(14.dp))
-                        Text(state.appLanguage.shortBadge, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextSecondary))
-                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))

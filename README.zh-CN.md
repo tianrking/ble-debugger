@@ -172,7 +172,8 @@ ble-debugger/
 ## 核心特性亮点
 
 ### 1. Scanner — 双模全透视雷达（解决多 BLE 密集干扰）
-- 顶部内嵌 **`沙盒演示 (Demo)` ⇄ `实机蓝牙 (BLE 5.0)`** 分段开关，切到实机自动走 API 31+ `neverForLocation` 免定位权限流程。
+- 正式使用直接进入纯净的 **真实 BLE 5.0 + 经典蓝牙** 扫描模式（走 API 31+ `neverForLocation` 免定位权限流程，主界面无任何 Demo 切换条）。
+- **4 步交互式演示引导**（`扫描雷达 → 调试台 → 示波器 → 实验室`）仅在全新安装首次打开时出现，也可随时从右上角 **`⚙ 设置`** 重进。
 - **4 槽位固定色 RSSI 追踪雷达**（绿 / 蓝 / 琥珀 / 紫）：只有点击卡片 **`追踪`** 的设备才上曲线，避免密集环境中 30–50 台设备时曲线糊成一团；显式 `-30/-50/-70/-90 dBm` 刻度、淡色原始抖动散点 + Kalman 平滑曲线 + 右端发光实时点。
 - 支持 **`趋势曲线` / `寻物雷达`** 切换、一键收起、每张卡片自带 **4 格 RF 信号图标**与 **Mini Sparkline**、稳定排序（`固定优先 / 信号强度 / 最近活跃`）。
 - 点击 `AD xxB` 弹出 **RAW AD TLV 逐字节剖析 Sheet**，按字节段染色并同步高亮语义字段与 ASCII。
@@ -219,7 +220,7 @@ ble-debugger/
 # 环境要求：JDK 17 + Android SDK 35 (build-tools 35.0.0)
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 
-# 清理编译 Debug APK 并运行全部单元测试（12/12 PASS）
+# 清理编译 Debug APK 并运行全部单元测试（14/14 PASS）
 ./gradlew clean assembleDebug testDebugUnitTest --no-daemon
 
 # 若本地 ~/.gradle/gradle.properties 存在失效代理，可附加：

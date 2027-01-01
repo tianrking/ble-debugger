@@ -118,6 +118,19 @@ private fun idleBenchmarkMetrics(): BenchmarkMetrics = BenchmarkMetrics(
     jitterHistogramBins = emptyList()
 )
 
+private fun idleLiveMacroProject(): MacroProject = MacroProject(
+    name = "live_gatt_check",
+    targetFilter = "active_session",
+    steps = listOf(
+        MacroStep(1, MacroStepType.CONNECT, "Verify Connection", "Check active GATT/SPP link"),
+        MacroStep(2, MacroStepType.NEGOTIATE_LINK, "Request MTU 247", "BluetoothGatt.requestMtu(247)"),
+        MacroStep(3, MacroStepType.NEGOTIATE_LINK, "Set PHY LE 2M", "setPreferredPhy(PHY_LE_2M)"),
+        MacroStep(4, MacroStepType.ASSERT, "Check GATT Services", "Verify discovered services"),
+        MacroStep(5, MacroStepType.ENABLE_NOTIFY, "Enable Notify", "Bind RX characteristic CCCD"),
+        MacroStep(6, MacroStepType.WRITE, "Write Test Frame", "Send probe frame on bound TX")
+    )
+)
+
 data class BleDebuggerUiState(
     val currentTab: MainTab = MainTab.SCAN,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
@@ -154,7 +167,7 @@ data class BleDebuggerUiState(
     val showSchemaDialog: Boolean = false,
     val labSubTab: LabSubTab = LabSubTab.BENCHMARK,
     val benchmark: BenchmarkMetrics = idleBenchmarkMetrics(),
-    val macroProject: MacroProject = DemoSignalGenerator.defaultMacroProject(),
+    val macroProject: MacroProject = idleLiveMacroProject(),
     val isMacroRunning: Boolean = false,
     val serverAdvertising: Boolean = false,
     val serverTemplate: VirtualPeripheralTemplate = VirtualPeripheralTemplate.FOC_MOTOR,
@@ -205,7 +218,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             currentTab = MainTab.SCAN,
             appLanguage = AppLanguage.fromTag(app.store.loadLanguageTag()),
             quickCommands = app.store.loadQuickCommands() ?: DemoSignalGenerator.defaultQuickCommands(),
-            macroProject = app.store.loadMacros()?.firstOrNull() ?: DemoSignalGenerator.defaultMacroProject()
+            macroProject = app.store.loadMacros()?.firstOrNull() ?: idleLiveMacroProject()
         )
     )
     val uiState: StateFlow<BleDebuggerUiState> = _uiState.asStateFlow()
@@ -238,6 +251,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                     activeSessionId = "",
                     scope = ScopeUiState(activeSchema = savedSchema ?: BinaryProtocolDecoder.defaultFocSchema),
                     benchmark = idleBenchmarkMetrics(),
+                    macroProject = app.store.loadMacros()?.firstOrNull() ?: idleLiveMacroProject(),
                     aiHeatmap = emptyList(),
                     aiInference = null
                 )
@@ -273,7 +287,8 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                 ),
                 sessions = demoSessions,
                 activeSessionId = "demo-esp32",
-                benchmark = BenchmarkMetrics()
+                benchmark = BenchmarkMetrics(),
+                macroProject = DemoSignalGenerator.defaultMacroProject()
             )
         }
         seedInitialDemoScopeAndLogs()
@@ -310,6 +325,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                 activeSessionId = nextActive,
                 scope = ScopeUiState(activeSchema = state.scope.activeSchema),
                 benchmark = idleBenchmarkMetrics(),
+                macroProject = app.store.loadMacros()?.firstOrNull() ?: idleLiveMacroProject(),
                 aiHeatmap = emptyList(),
                 aiInference = null,
                 inspectedDevice = state.inspectedDevice?.takeUnless { it.isDemo }

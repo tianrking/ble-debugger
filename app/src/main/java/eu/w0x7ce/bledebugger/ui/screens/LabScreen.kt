@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,19 +86,6 @@ fun LabScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                 Text(stringResource(R.string.lab_subtitle), fontSize = 11.sp, color = LabColors.TextMuted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(LabColors.Surface)
-                        .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(10.dp))
-                        .clickable { viewModel.setLanguageDialogVisible(true) }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(Icons.Default.Language, contentDescription = stringResource(R.string.action_language), tint = LabColors.TextSecondary, modifier = Modifier.size(14.dp))
-                    Text(state.appLanguage.shortBadge, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextSecondary))
-                }
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
@@ -231,40 +217,50 @@ private fun BenchmarkPanel(state: BleDebuggerUiState, viewModel: BleDebuggerView
             Text("CI ≈ %.1f ms".format(b.estimatedConnIntervalMs), style = MonoStyle.copy(fontSize = 11.sp, color = LabColors.SysAmber))
         }
         Spacer(Modifier.height(8.dp))
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(124.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(LabColors.ScopeCanvas)
         ) {
-            val bins = b.jitterHistogramBins
-            if (bins.isEmpty()) return@Canvas
-            val barSlot = (size.width - 24f) / bins.size
-            val maxVal = bins.maxOrNull()?.coerceAtLeast(1f) ?: 1f
-            bins.forEachIndexed { idx, v ->
-                val bh = (v / maxVal) * (size.height - 24f)
-                val x = 12f + idx * barSlot + 4f
-                val y = size.height - bh - 6f
-                val color = when (idx) {
-                    3 -> LabColors.RxGreen
-                    7 -> LabColors.SysAmber
-                    else -> LabColors.TxBlue
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val bins = b.jitterHistogramBins
+                if (bins.isEmpty()) return@Canvas
+                val barSlot = (size.width - 24f) / bins.size
+                val maxVal = bins.maxOrNull()?.coerceAtLeast(1f) ?: 1f
+                bins.forEachIndexed { idx, v ->
+                    val bh = (v / maxVal) * (size.height - 24f)
+                    val x = 12f + idx * barSlot + 4f
+                    val y = size.height - bh - 6f
+                    val color = when (idx) {
+                        in 0..2 -> LabColors.RxGreen
+                        in 3..6 -> LabColors.TxBlue
+                        else -> LabColors.SysAmber
+                    }
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(listOf(color, color.copy(alpha = 0.45f)), startY = y, endY = size.height),
+                        topLeft = Offset(x, y),
+                        size = Size((barSlot - 8f).coerceAtLeast(2f), bh),
+                        cornerRadius = CornerRadius(6f, 6f)
+                    )
                 }
-                drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(color, color.copy(alpha = 0.45f)), startY = y, endY = size.height),
-                    topLeft = Offset(x, y),
-                    size = Size((barSlot - 8f).coerceAtLeast(2f), bh),
-                    cornerRadius = CornerRadius(6f, 6f)
+            }
+            if (b.jitterHistogramBins.isEmpty()) {
+                Text(
+                    stringResource(R.string.lab_jitter_empty_hint),
+                    fontSize = 11.sp,
+                    color = LabColors.TextMuted,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp)
                 )
             }
         }
         Spacer(Modifier.height(6.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("0ms", style = MonoStyle.copy(fontSize = 9.sp, color = LabColors.TextDim))
-            Text("7.5ms (91%)", style = MonoStyle.copy(fontSize = 9.sp, color = LabColors.RxGreen))
-            Text("15ms (8%)", style = MonoStyle.copy(fontSize = 9.sp, color = LabColors.SysAmber))
-            Text("30ms+", style = MonoStyle.copy(fontSize = 9.sp, color = LabColors.TextDim))
+            Text("15ms", style = MonoStyle.copy(fontSize = 9.sp, color = LabColors.RxGreen))
+            Text("30ms", style = MonoStyle.copy(fontSize = 9.sp, color = LabColors.SysAmber))
+            Text("60ms+", style = MonoStyle.copy(fontSize = 9.sp, color = LabColors.TextDim))
         }
     }
 
@@ -295,7 +291,7 @@ private fun BenchmarkPanel(state: BleDebuggerUiState, viewModel: BleDebuggerView
         val exportedFmt = stringResource(R.string.toast_generated_file)
         Button(
             onClick = {
-                val f = CaptureExporter.exportBenchmarkMarkdown(context, b, state.activeSession?.deviceName ?: "ESP32-S3_FOC_V2")
+                val f = CaptureExporter.exportBenchmarkMarkdown(context, b, state.activeSession?.deviceName ?: "Unknown Device")
                 runCatching { CaptureExporter.shareFile(context, f, "text/markdown") }
                 viewModel.showToast(exportedFmt.format(f.name))
             },

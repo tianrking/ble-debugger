@@ -120,6 +120,7 @@
     <string name="lab_rx_throughput">RX 实测吞吐</string>
     <string name="lab_loss_rate">Seq 丢包率</string>
     <string name="lab_jitter_title">帧间隔抖动直方图 (Jitter)</string>
+    <string name="lab_jitter_empty_hint">连接设备并执行吞吐压测后，将在此显示真实帧间隔抖动分布。</string>
     <string name="lab_start_bench">开始吞吐压测</string>
     <string name="lab_running_bench">压测中 %1$d%%…</string>
     <string name="lab_share_md">分享 MD</string>

@@ -120,6 +120,7 @@
     <string name="lab_rx_throughput">RX Throughput</string>
     <string name="lab_loss_rate">Seq Loss Rate</string>
     <string name="lab_jitter_title">Frame Interval Jitter Histogram</string>
+    <string name="lab_jitter_empty_hint">Run a throughput test on a connected device to measure real packet jitter.</string>
     <string name="lab_start_bench">Start Throughput Test</string>
     <string name="lab_running_bench">Testing %1$d%%…</string>
     <string name="lab_share_md">Share MD</string>

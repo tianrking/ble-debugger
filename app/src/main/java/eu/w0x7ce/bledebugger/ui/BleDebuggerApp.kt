@@ -206,9 +206,11 @@ fun BleDebuggerApp(
             SettingsDialog(
                 appLanguage = state.appLanguage,
                 isDemoMode = state.isDemoMode,
-                onOpenLanguage = {
-                    viewModel.setSettingsDialogVisible(false)
-                    viewModel.setLanguageDialogVisible(true)
+                onSelectLanguage = { lang ->
+                    viewModel.setAppLanguage(lang)
+                    val newCtx = LanguageManager.wrapContext(baseContext, lang).first
+                    val label = newCtx.getString(lang.labelRes)
+                    viewModel.showToast(newCtx.getString(R.string.toast_lang_updated, label))
                 },
                 onEnterDemo = { viewModel.enterDemoGuide() },
                 onExitDemo = { viewModel.exitDemoToLiveMode(onRequestRealBleScan) },
@@ -393,7 +395,7 @@ private fun DemoWalkthroughBanner(
 private fun SettingsDialog(
     appLanguage: AppLanguage,
     isDemoMode: Boolean,
-    onOpenLanguage: () -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onEnterDemo: () -> Unit,
     onExitDemo: () -> Unit,
     onDismiss: () -> Unit
@@ -410,25 +412,45 @@ private fun SettingsDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Language Row
-                Row(
+                // Inline 1-tap Language Switcher Card
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(LabColors.Card)
                         .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenLanguage)
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.settings_language_title), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LabColors.TextPrimary)
-                        Text(stringResource(R.string.settings_language_sub), fontSize = 10.sp, color = LabColors.TextMuted)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.Language, contentDescription = null, tint = LabColors.TxBlue, modifier = Modifier.size(15.dp))
+                        Column {
+                            Text(stringResource(R.string.settings_language_title), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LabColors.TextPrimary)
+                            Text(stringResource(R.string.settings_language_sub), fontSize = 10.sp, color = LabColors.TextMuted)
+                        }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.Language, contentDescription = null, tint = LabColors.TxBlue, modifier = Modifier.size(14.dp))
-                        Text(appLanguage.shortBadge, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LabColors.TxBlue))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppLanguage.entries.forEach { lang ->
+                            val isSel = lang == appLanguage
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (isSel) LabColors.TxBlue else LabColors.ControlTrack)
+                                    .clickable { onSelectLanguage(lang) }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    lang.shortBadge,
+                                    style = MonoStyle.copy(
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isSel) Color.White else LabColors.TextSecondary
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
 

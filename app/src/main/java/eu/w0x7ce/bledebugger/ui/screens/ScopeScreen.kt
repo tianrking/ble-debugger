@@ -235,7 +235,16 @@ fun ScopeScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                     )
                 }
 
-                fun drawTrace(buf: FloatArray, count: Int, minV: Float, maxV: Float, color: Color, width: Float, fillArea: Boolean) {
+                fun drawTrace(
+                    buf: FloatArray,
+                    count: Int,
+                    minV: Float,
+                    maxV: Float,
+                    color: Color,
+                    width: Float,
+                    fillArea: Boolean,
+                    wrapThreshold: Float? = null
+                ) {
                     if (count < 2) return
                     val path = Path()
                     val areaPath = Path()
@@ -244,9 +253,10 @@ fun ScopeScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                         val x = (i.toFloat() / (count - 1)) * w
                         val norm = ((buf[i] - minV) / (maxV - minV)).coerceIn(0.05f, 0.95f)
                         val y = h - norm * h
-                        if (i == 0) {
+                        val wrapped = wrapThreshold != null && i > 0 && abs(buf[i] - buf[i - 1]) > wrapThreshold
+                        if (i == 0 || wrapped) {
                             path.moveTo(x, y)
-                            if (fillArea) {
+                            if (fillArea && i == 0) {
                                 areaPath.moveTo(x, h)
                                 areaPath.lineTo(x, y)
                             }
@@ -272,7 +282,7 @@ fun ScopeScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                 }
 
                 if (sc.ch1Visible) drawTrace(rpmScratch, rpmCount, 700f, 2600f, LabColors.RxGreen, 3.8f, fillArea = true)
-                if (sc.ch2Visible) drawTrace(angleScratch, angleCount, -20f, 380f, LabColors.TxBlue, 2.8f, fillArea = false)
+                if (sc.ch2Visible) drawTrace(angleScratch, angleCount, -20f, 380f, LabColors.TxBlue, 2.8f, fillArea = false, wrapThreshold = 180f)
                 if (sc.ch3Visible) drawTrace(tempScratch, tempCount, 28f, 52f, LabColors.SysAmber, 2.8f, fillArea = false)
 
                 if (sc.showCursors) {

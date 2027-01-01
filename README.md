@@ -172,7 +172,8 @@ ble-debugger/
 ## Core Features
 
 ### 1. Scanner — Dual-Mode Radar for Crowded RF Environments
-- Inline **`Sandbox Demo` ⇄ `Live BLE 5.0`** segmented switch; switching to Live mode requests API 31+ `neverForLocation` permissions and starts real `BluetoothLeScanner`.
+- Opens directly in pure **Real Live BLE 5.0 + Classic** mode using API 31+ `neverForLocation` permissions (zero demo clutter in daily use).
+- A **4-step Guided Demo Walkthrough** (`Scanner → Debug → Scope → Lab`) appears only on first install and can be re-entered anytime from **`⚙ Settings`**.
 - **4-Slot Fixed-Color RSSI Monitor** (Green / Blue / Amber / Violet): only pinned devices (`Track` → Slot 1–4) appear on the plot, keeping traces readable even with 30–50 nearby broadcasters.
 - Explicit `-30 / -50 / -70 / -90 dBm` gridlines, faded raw jitter dots + Kalman-smoothed curve + glowing live endpoint, **`Curve` / `Sonar`** toggle, collapsible panel, 4-bar RF signal icon, Mini Sparkline per card, and stable sorting (`Pinned` / `RSSI` / `Recent`).
 - Tap `AD xxB` to open the **RAW AD Byte Inspector (TLV)** with color-coded `Length | AD Type | Payload` byte segments synced to semantic field cards.
@@ -219,7 +220,7 @@ ble-debugger/
 # Requirements: JDK 17 + Android SDK 35 (build-tools 35.0.0)
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 
-# Clean build Debug APK and run all unit tests (12/12 PASS)
+# Clean build Debug APK and run all unit tests (14/14 PASS)
 ./gradlew clean assembleDebug testDebugUnitTest --no-daemon
 
 # If your local ~/.gradle/gradle.properties contains an inactive proxy, append:
