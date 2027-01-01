@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -35,10 +39,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.w0x7ce.bledeck.R
 import eu.w0x7ce.bledeck.core.export.CaptureExporter
 import eu.w0x7ce.bledeck.core.model.BlePhy
 import eu.w0x7ce.bledeck.core.model.ConnectionPriorityMode
@@ -71,21 +77,47 @@ fun LabScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
         ) {
             Column {
                 Text(
-                    "Lab",
+                    stringResource(R.string.lab_title),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp,
                     color = LabColors.TextPrimary
                 )
-                Text("Benchmark · Macro · Virtual GATT · AI Reverse", fontSize = 11.sp, color = LabColors.TextMuted)
+                Text(stringResource(R.string.lab_subtitle), fontSize = 11.sp, color = LabColors.TextMuted)
             }
-            LabBadge("PRO SUITE", LabColors.SysAmber)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(LabColors.Surface)
+                        .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(10.dp))
+                        .clickable { viewModel.setLanguageDialogVisible(true) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Default.Language, contentDescription = stringResource(R.string.action_language), tint = LabColors.TextSecondary, modifier = Modifier.size(14.dp))
+                    Text(state.appLanguage.shortBadge, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextSecondary))
+                }
+                LabBadge("PRO", LabColors.SysAmber)
+            }
         }
 
+        val benchLbl = stringResource(R.string.lab_tab_bench)
+        val macroLbl = stringResource(R.string.lab_tab_macro)
+        val serverLbl = stringResource(R.string.lab_tab_server)
+        val aiLbl = stringResource(R.string.lab_tab_ai)
         SegmentedControl(
             items = LabSubTab.entries,
             selectedItem = state.labSubTab,
-            labelProvider = { it.label },
+            labelProvider = {
+                when (it) {
+                    LabSubTab.BENCHMARK -> benchLbl
+                    LabSubTab.MACRO -> macroLbl
+                    LabSubTab.SERVER -> serverLbl
+                    LabSubTab.AI_REVERSE -> aiLbl
+                }
+            },
             onSelect = { viewModel.selectLabSubTab(it) }
         )
 
@@ -107,7 +139,7 @@ private fun BenchmarkPanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
 
     PrecisionCard(backgroundColor = LabColors.Surface) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("链路调优参数", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+            Text(stringResource(R.string.lab_link_params), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
             Text(
                 "MTU ${b.mtu} · ${b.phy.label} · ${b.priority.label}",
                 style = MonoStyle.copy(fontSize = 10.sp, color = LabColors.TxBlue)
@@ -168,13 +200,13 @@ private fun BenchmarkPanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PrecisionCard(modifier = Modifier.weight(1f)) {
-            Text("RX 实测吞吐", fontSize = 11.sp, color = LabColors.TextMuted)
+            Text(stringResource(R.string.lab_rx_throughput), fontSize = 11.sp, color = LabColors.TextMuted)
             Spacer(Modifier.height(2.dp))
             Text("%.1f KB/s".format(b.rxThroughputKBs), style = MonoStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = LabColors.RxGreen))
             Text("%.0f kbps · %d pps".format(b.rxThroughputKBs * 8f, b.packetsPerSecond), style = MonoStyle.copy(fontSize = 10.sp, color = LabColors.TextDim))
         }
         PrecisionCard(modifier = Modifier.weight(1f)) {
-            Text("Seq 丢包率", fontSize = 11.sp, color = LabColors.TextMuted)
+            Text(stringResource(R.string.lab_loss_rate), fontSize = 11.sp, color = LabColors.TextMuted)
             Spacer(Modifier.height(2.dp))
             Text("%.2f%%".format(b.lossPercent), style = MonoStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = LabColors.TxBlue))
             Text("${b.lostPackets} / ${b.totalPackets} pkts", style = MonoStyle.copy(fontSize = 10.sp, color = LabColors.TextDim))
@@ -183,7 +215,7 @@ private fun BenchmarkPanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
 
     PrecisionCard(backgroundColor = LabColors.Surface) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("帧间隔抖动直方图 (Jitter)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+            Text(stringResource(R.string.lab_jitter_title), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
             Text("CI ≈ %.1f ms".format(b.estimatedConnIntervalMs), style = MonoStyle.copy(fontSize = 11.sp, color = LabColors.SysAmber))
         }
         Spacer(Modifier.height(8.dp))
@@ -241,17 +273,23 @@ private fun BenchmarkPanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
             modifier = Modifier.weight(1f),
             colors = ButtonDefaults.buttonColors(containerColor = LabColors.RxGreen, contentColor = LabColors.Background)
         ) {
-            Text(if (b.isRunning) "压测中 ${(b.progress * 100).toInt()}%…" else "开始吞吐压测", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(
+                if (b.isRunning) stringResource(R.string.lab_running_bench, (b.progress * 100).toInt())
+                else stringResource(R.string.lab_start_bench),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp
+            )
         }
+        val exportedFmt = stringResource(R.string.toast_generated_file)
         Button(
             onClick = {
                 val f = CaptureExporter.exportBenchmarkMarkdown(context, b, state.activeSession?.deviceName ?: "ESP32-S3_FOC_V2")
                 runCatching { CaptureExporter.shareFile(context, f, "text/markdown") }
-                viewModel.showToast("已生成 ${f.name}")
+                viewModel.showToast(exportedFmt.format(f.name))
             },
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = LabColors.Card, contentColor = LabColors.TextPrimary)
-        ) { Text("分享 MD", fontSize = 12.sp) }
+        ) { Text(stringResource(R.string.lab_share_md), fontSize = 12.sp) }
     }
 }
 
@@ -268,8 +306,9 @@ private fun MacroPanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("${project.name}.json", style = MonoStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary))
-                Text("${project.steps.size} 步 · 可纳入 Git 的回归脚本", fontSize = 11.sp, color = LabColors.TextMuted)
+                Text(stringResource(R.string.lab_macro_subtitle, project.steps.size), fontSize = 11.sp, color = LabColors.TextMuted)
             }
+            val exportedFmt = stringResource(R.string.toast_generated_file)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     modifier = Modifier
@@ -278,17 +317,17 @@ private fun MacroPanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                         .clickable {
                             val f = CaptureExporter.exportMacroJson(context, project)
                             runCatching { CaptureExporter.shareFile(context, f, "application/json") }
-                            viewModel.showToast("已导出 ${f.name}")
+                            viewModel.showToast(exportedFmt.format(f.name))
                         }
                         .padding(horizontal = 10.dp, vertical = 8.dp)
-                ) { Text("导出", fontSize = 11.sp, color = LabColors.TextSecondary) }
+                ) { Text(stringResource(R.string.action_export), fontSize = 11.sp, color = LabColors.TextSecondary) }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(9.dp))
                         .background(LabColors.TxBlue)
                         .clickable { viewModel.runMacroRegression() }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) { Text(if (state.isMacroRunning) "执行中…" else "执行回归", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
+                ) { Text(stringResource(if (state.isMacroRunning) R.string.lab_macro_running else R.string.lab_macro_run), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
             }
         }
     }
@@ -328,9 +367,9 @@ private fun VirtualServerPanel(state: BleDeckUiState, viewModel: BleDeckViewMode
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("GATT Server 虚拟外设", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+                Text(stringResource(R.string.lab_server_title), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
                 Text(
-                    if (state.serverAdvertising) "广播中 · BLE 5.0 Extended" else "已停止 · 点击右侧启动",
+                    stringResource(if (state.serverAdvertising) R.string.lab_server_on else R.string.lab_server_off),
                     fontSize = 11.sp,
                     color = if (state.serverAdvertising) LabColors.RxGreen else LabColors.TextMuted
                 )
@@ -343,7 +382,7 @@ private fun VirtualServerPanel(state: BleDeckUiState, viewModel: BleDeckViewMode
                     .padding(horizontal = 15.dp, vertical = 8.dp)
             ) {
                 Text(
-                    if (state.serverAdvertising) "停止" else "开启",
+                    stringResource(if (state.serverAdvertising) R.string.lab_server_stop else R.string.lab_server_start),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (state.serverAdvertising) LabColors.Background else LabColors.TextPrimary
@@ -356,6 +395,12 @@ private fun VirtualServerPanel(state: BleDeckUiState, viewModel: BleDeckViewMode
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pair.forEach { tpl ->
                 val active = state.serverTemplate == tpl
+                val (tplTitleRes, tplSubRes) = when (tpl) {
+                    VirtualPeripheralTemplate.FOC_MOTOR -> R.string.tpl_foc_title to R.string.tpl_foc_sub
+                    VirtualPeripheralTemplate.NORDIC_UART -> R.string.tpl_nus_title to R.string.tpl_nus_sub
+                    VirtualPeripheralTemplate.HEART_RATE -> R.string.tpl_hr_title to R.string.tpl_hr_sub
+                    VirtualPeripheralTemplate.BATTERY_INFO -> R.string.tpl_bat_title to R.string.tpl_bat_sub
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -365,16 +410,24 @@ private fun VirtualServerPanel(state: BleDeckUiState, viewModel: BleDeckViewMode
                         .clickable { viewModel.selectServerTemplate(tpl) }
                         .padding(12.dp)
                 ) {
-                    Text(tpl.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (active) LabColors.TxBlue else LabColors.TextPrimary)
-                    Text(tpl.subtitle, fontSize = 10.sp, color = LabColors.TextMuted)
+                    Text(stringResource(tplTitleRes), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (active) LabColors.TxBlue else LabColors.TextPrimary)
+                    Text(stringResource(tplSubRes), fontSize = 10.sp, color = LabColors.TextMuted)
                 }
             }
         }
     }
 
     PrecisionCard(backgroundColor = LabColors.Surface) {
+        val activeTplTitle = stringResource(
+            when (state.serverTemplate) {
+                VirtualPeripheralTemplate.FOC_MOTOR -> R.string.tpl_foc_title
+                VirtualPeripheralTemplate.NORDIC_UART -> R.string.tpl_nus_title
+                VirtualPeripheralTemplate.HEART_RATE -> R.string.tpl_hr_title
+                VirtualPeripheralTemplate.BATTERY_INFO -> R.string.tpl_bat_title
+            }
+        )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("推送频率 (${state.serverTemplate.title})", fontSize = 11.sp, color = LabColors.TextSecondary)
+            Text(stringResource(R.string.lab_server_freq, activeTplTitle), fontSize = 11.sp, color = LabColors.TextSecondary)
             Text("${state.serverFrequencyHz} Hz", style = MonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TxBlue))
         }
         Slider(
@@ -384,8 +437,8 @@ private fun VirtualServerPanel(state: BleDeckUiState, viewModel: BleDeckViewMode
             colors = SliderDefaults.colors(thumbColor = LabColors.TxBlue, activeTrackColor = LabColors.TxBlue)
         )
         Text(
-            if (state.serverConnectedClients.isEmpty()) "当前连入 Central：等待连接…"
-            else "已连入 Central (${state.serverConnectedClients.size})：${state.serverConnectedClients.joinToString(", ")}",
+            if (state.serverConnectedClients.isEmpty()) stringResource(R.string.lab_server_clients_empty)
+            else stringResource(R.string.lab_server_clients_count, state.serverConnectedClients.size, state.serverConnectedClients.joinToString(", ")),
             style = MonoStyle.copy(fontSize = 10.sp, color = LabColors.TextMuted)
         )
     }
@@ -399,7 +452,7 @@ private fun AiReversePanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
 
     PrecisionCard(backgroundColor = LabColors.Surface) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("字节变化热力图 (24 帧)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+            Text(stringResource(R.string.lab_ai_heatmap), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
             LabBadge("BYOK", LabColors.AiViolet)
         }
         Spacer(Modifier.height(8.dp))
@@ -425,20 +478,21 @@ private fun AiReversePanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text("灰=帧头常量 · 蓝=自增计数器 · 橙/红=动态遥测 · 紫=CRC", fontSize = 10.sp, color = LabColors.TextMuted)
+        Text(stringResource(R.string.lab_ai_legend), fontSize = 10.sp, color = LabColors.TextMuted)
         Spacer(Modifier.height(10.dp))
         Button(
             onClick = { viewModel.runAiReverseAnalysis() },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = LabColors.AiViolet, contentColor = Color.White)
-        ) { Text("推断二进制结构并生成 Schema", fontWeight = FontWeight.SemiBold, fontSize = 12.sp) }
+        ) { Text(stringResource(R.string.lab_ai_infer_btn), fontWeight = FontWeight.SemiBold, fontSize = 12.sp) }
     }
 
+    val copiedPromptMsg = stringResource(R.string.toast_copied_prompt)
     state.aiInference?.let { inf ->
         PrecisionCard(borderColor = LabColors.AiViolet.copy(alpha = 0.4f), backgroundColor = LabColors.Surface) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("推断结果 · 置信度 ${inf.confidencePercent}%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = LabColors.AiViolet)
+                Text(stringResource(R.string.lab_ai_result_title, inf.confidencePercent), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = LabColors.AiViolet)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         modifier = Modifier
@@ -446,17 +500,17 @@ private fun AiReversePanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                             .background(LabColors.CardElevated)
                             .clickable {
                                 clipboard.setText(AnnotatedString(inf.generatedPrompt))
-                                viewModel.showToast("已复制 BYOK 分析 Prompt")
+                                viewModel.showToast(copiedPromptMsg)
                             }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) { Text("复制 Prompt", fontSize = 10.sp, color = LabColors.TextSecondary) }
+                    ) { Text(stringResource(R.string.lab_ai_copy_prompt), fontSize = 10.sp, color = LabColors.TextSecondary) }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(LabColors.RxGreen.copy(alpha = 0.16f))
                             .clickable { viewModel.importAiSchemaToScope() }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) { Text("导入 Scope", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.RxGreen) }
+                    ) { Text(stringResource(R.string.lab_ai_import_scope), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.RxGreen) }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -466,30 +520,32 @@ private fun AiReversePanel(state: BleDeckUiState, viewModel: BleDeckViewModel) {
         }
     }
 
+    val exportedFmt = stringResource(R.string.toast_generated_file)
+    val btsnoopMsg = stringResource(R.string.toast_btsnoop_hint)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
             onClick = {
                 val f = CaptureExporter.exportPcapNg(context, state.activeSession?.consoleLog.orEmpty())
                 runCatching { CaptureExporter.shareFile(context, f, "application/octet-stream") }
-                viewModel.showToast("已导出 ${f.name}")
+                viewModel.showToast(exportedFmt.format(f.name))
             },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(1f),
             colors = ButtonDefaults.buttonColors(containerColor = LabColors.Card, contentColor = LabColors.TextPrimary)
-        ) { Text("导出 .pcapng", fontSize = 11.sp) }
+        ) { Text(stringResource(R.string.lab_export_pcapng), fontSize = 11.sp) }
         Button(
-            onClick = { viewModel.showToast("系统设置 → 开发者选项 → 开启蓝牙 HCI 监听日志") },
+            onClick = { viewModel.showToast(btsnoopMsg) },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(1f),
             colors = ButtonDefaults.buttonColors(containerColor = LabColors.Card, contentColor = LabColors.TextMuted)
-        ) { Text("btsnoop 指南", fontSize = 11.sp) }
+        ) { Text(stringResource(R.string.lab_btsnoop_guide), fontSize = 11.sp) }
     }
 
     PrecisionCard(borderColor = LabColors.SysAmber.copy(alpha = 0.25f), backgroundColor = LabColors.NavBackground) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text("BleDeck Pro", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.SysAmber)
-                Text("一次买断 · 无广告 · 100% 本地离线隐私", fontSize = 10.sp, color = LabColors.TextMuted)
+                Text(stringResource(R.string.lab_pro_tagline), fontSize = 10.sp, color = LabColors.TextMuted)
             }
             LabBadge("Lifetime / Yearly", LabColors.SysAmber)
         }

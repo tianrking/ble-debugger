@@ -40,9 +40,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.w0x7ce.bledeck.R
 import eu.w0x7ce.bledeck.core.export.CaptureExporter
 import eu.w0x7ce.bledeck.core.model.TriggerEdge
 import eu.w0x7ce.bledeck.ui.BleDeckUiState
@@ -94,7 +96,7 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Scope",
+                        stringResource(R.string.scope_title),
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.5).sp,
@@ -116,7 +118,7 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                         .clickable { viewModel.setSchemaDialogVisible(true) }
                         .padding(horizontal = 10.dp, vertical = 7.dp)
                 ) {
-                    Text("Schema", fontSize = 11.sp, color = LabColors.TxBlue, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.scope_schema), fontSize = 11.sp, color = LabColors.TxBlue, fontWeight = FontWeight.SemiBold)
                 }
                 Box(
                     modifier = Modifier
@@ -126,7 +128,7 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                         .padding(horizontal = 11.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        if (sc.isPaused) "运行" else "冻结",
+                        stringResource(if (sc.isPaused) R.string.scope_run else R.string.scope_freeze),
                         fontSize = 11.sp,
                         color = LabColors.SysAmber,
                         fontWeight = FontWeight.SemiBold
@@ -149,7 +151,7 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                         .clickable { viewModel.toggleScopeCursors() }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Text("游标 A/B", fontSize = 11.sp, color = if (sc.showCursors) LabColors.TxBlue else LabColors.TextMuted, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.scope_cursors), fontSize = 11.sp, color = if (sc.showCursors) LabColors.TxBlue else LabColors.TextMuted, fontWeight = FontWeight.SemiBold)
                 }
                 Box(
                     modifier = Modifier
@@ -158,7 +160,18 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                         .clickable { viewModel.cycleTriggerEdge() }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Text(sc.triggerEdge.label, fontSize = 11.sp, color = if (sc.triggerEdge != TriggerEdge.AUTO) LabColors.RxGreen else LabColors.TextMuted, fontWeight = FontWeight.Medium)
+                    Text(
+                        stringResource(
+                            when (sc.triggerEdge) {
+                                TriggerEdge.AUTO -> R.string.scope_trigger_auto
+                                TriggerEdge.RISING -> R.string.scope_trigger_rising
+                                TriggerEdge.FALLING -> R.string.scope_trigger_falling
+                            }
+                        ),
+                        fontSize = 11.sp,
+                        color = if (sc.triggerEdge != TriggerEdge.AUTO) LabColors.RxGreen else LabColors.TextMuted,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
             Box(
@@ -168,7 +181,7 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                     .clickable { viewModel.injectFaultSpike() }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text("⚡ 注入尖峰", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LabColors.ErrRed)
+                Text(stringResource(R.string.scope_inject_fault), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LabColors.ErrRed)
             }
         }
 
@@ -322,15 +335,15 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
 
         // Digital Instrument Gauges
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GaugeCard("转速 RPM", "${sc.rpmCurrent}", LabColors.RxGreen, Modifier.weight(1f))
-            GaugeCard("电角度", "%.1f°".format(sc.angleDeg), LabColors.TxBlue, Modifier.weight(1f))
-            GaugeCard("MOS 温度", "%.1f°C".format(sc.tempC), LabColors.SysAmber, Modifier.weight(1f))
+            GaugeCard(stringResource(R.string.scope_gauge_rpm), "${sc.rpmCurrent}", LabColors.RxGreen, Modifier.weight(1f))
+            GaugeCard(stringResource(R.string.scope_gauge_angle), "%.1f°".format(sc.angleDeg), LabColors.TxBlue, Modifier.weight(1f))
+            GaugeCard(stringResource(R.string.scope_gauge_temp), "%.1f°C".format(sc.tempC), LabColors.SysAmber, Modifier.weight(1f))
         }
 
         // Bitfield8 Status LEDs
         PrecisionCard(backgroundColor = LabColors.Surface) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Status Flags · bitfield8", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+                Text(stringResource(R.string.scope_flags_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
                 val isFault = (sc.flagsByte and 0x0E) != 0
                 Text(
                     "0x%02X".format(sc.flagsByte),
@@ -351,22 +364,23 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
 
         // ShareSheet Exports
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            val exportedFmt = stringResource(R.string.toast_generated_file)
             ExportButton("CSV", LabColors.TextPrimary, Modifier.weight(1f)) {
                 val f = CaptureExporter.exportCsv(context, state.activeSession?.consoleLog.orEmpty())
                 runCatching { CaptureExporter.shareFile(context, f, "text/csv") }
-                viewModel.showToast("已生成 ${f.name}")
+                viewModel.showToast(exportedFmt.format(f.name))
             }
             ExportButton("JSON", LabColors.TextPrimary, Modifier.weight(1f)) {
                 val f = CaptureExporter.exportJson(context, sc.activeSchema, state.activeSession?.consoleLog.orEmpty())
                 runCatching { CaptureExporter.shareFile(context, f, "application/json") }
-                viewModel.showToast("已生成 ${f.name}")
+                viewModel.showToast(exportedFmt.format(f.name))
             }
             ExportButton("MCAP", LabColors.TxBlue, Modifier.weight(1f)) {
                 val f = CaptureExporter.exportMcapManifest(context, sc.activeSchema, state.activeSession?.consoleLog.orEmpty())
                 runCatching { CaptureExporter.shareFile(context, f, "application/json") }
-                viewModel.showToast("已生成 ${f.name}")
+                viewModel.showToast(exportedFmt.format(f.name))
             }
-            ExportButton(if (sc.isFullscreen) "还原" else "全屏", LabColors.TxBlue, Modifier.weight(1f)) {
+            ExportButton(stringResource(if (sc.isFullscreen) R.string.scope_exit_fullscreen else R.string.scope_fullscreen), LabColors.TxBlue, Modifier.weight(1f)) {
                 viewModel.setScopeFullscreen(!sc.isFullscreen)
             }
         }
@@ -382,7 +396,7 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
             onDismissRequest = { viewModel.setSchemaDialogVisible(false) },
             containerColor = LabColors.Surface,
             shape = RoundedCornerShape(18.dp),
-            title = { Text("二进制协议 Schema (JSON)", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary) },
+            title = { Text(stringResource(R.string.scope_schema_dialog_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary) },
             text = {
                 Box(
                     modifier = Modifier
@@ -400,10 +414,10 @@ fun ScopeScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                     onClick = { viewModel.applyProtocolSchema(sc.activeSchema) },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = LabColors.RxGreen, contentColor = LabColors.Background)
-                ) { Text("热加载应用", fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.scope_schema_apply), fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.setSchemaDialogVisible(false) }) { Text("关闭", color = LabColors.TextMuted) }
+                TextButton(onClick = { viewModel.setSchemaDialogVisible(false) }) { Text(stringResource(R.string.action_close), color = LabColors.TextMuted) }
             }
         )
     }

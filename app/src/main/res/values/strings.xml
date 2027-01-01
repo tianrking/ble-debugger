@@ -2,4 +2,161 @@
 <resources>
     <string name="app_name">BleDeck</string>
     <string name="play_title">BleDeck: BLE &amp; BT Protocol Lab</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_scan">Scan</string>
+    <string name="nav_debug">Debug</string>
+    <string name="nav_scope">Scope</string>
+    <string name="nav_lab">Lab</string>
+
+    <!-- Common -->
+    <string name="action_done">Done</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_export">Export</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Hide</string>
+    <string name="action_send">Send</string>
+    <string name="action_language">Language</string>
+    <string name="lang_system">Follow System</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_dialog_title">App Language</string>
+    <string name="lang_dialog_subtitle">Registered via Android localeConfig · Easy to expand for more locales.</string>
+
+    <!-- Scan Screen -->
+    <string name="scan_title">Scanner</string>
+    <string name="scan_count_badge">%1$d dev</string>
+    <string name="scan_paused_badge">Paused</string>
+    <string name="scan_subtitle_demo">Zero-Hardware Sandbox · BLE 5.0 Extended</string>
+    <string name="scan_subtitle_live">Live BLE 5.0 Extended + Classic · neverForLocation</string>
+    <string name="scan_btn_scan">Scan</string>
+    <string name="scan_mode_demo">Sandbox Demo</string>
+    <string name="scan_mode_real">Live BLE 5.0</string>
+    <string name="scan_rssi_title">RSSI Signal Monitor</string>
+    <string name="scan_radar_curve">Curve</string>
+    <string name="scan_radar_sonar">Sonar</string>
+    <string name="scan_rssi_empty_hint">Tap \"Track\" on any device card to pin up to 4 devices and keep curves clear in crowded environments.</string>
+    <string name="scan_search_placeholder">Search name, MAC, vendor or UUID…</string>
+    <string name="scan_filter_all">All</string>
+    <string name="scan_filter_ble">BLE 5.0</string>
+    <string name="scan_filter_classic">Classic</string>
+    <string name="scan_filter_decoded">Decoded</string>
+    <string name="scan_sort_pinned">Pinned</string>
+    <string name="scan_sort_rssi">RSSI</string>
+    <string name="scan_sort_recent">Recent</string>
+    <string name="scan_rssi_threshold">RSSI Threshold</string>
+    <string name="scan_only_connectable">Connectable only</string>
+    <string name="scan_only_favorites">Favorites only</string>
+    <string name="scan_empty_demo">No devices match the current filters.</string>
+    <string name="scan_empty_live">Scanning nearby BLE 5.0 / Classic devices… Ensure your peripheral is advertising.</string>
+    <string name="scan_pin_track">Track</string>
+    <string name="scan_pin_slot">Slot %1$d</string>
+    <string name="scan_connect">Connect</string>
+    <string name="scan_open_spp">Open SPP</string>
+    <string name="scan_non_connectable">Non-Conn</string>
+    <string name="scan_raw_ad_title">RAW AD Byte Inspector (TLV)</string>
+    <string name="scan_raw_ad_hint">Tap any colored segment (Length | AD Type | Payload) to highlight its semantic field:</string>
+
+    <!-- Debug Screen -->
+    <string name="debug_mode_terminal">Terminal</string>
+    <string name="debug_mode_gatt">GATT Tree</string>
+    <string name="debug_led_waiting">Idle</string>
+    <string name="debug_led_off">OFF</string>
+    <string name="debug_refresh_cache">↻ Cache</string>
+    <string name="debug_freeze">Freeze</string>
+    <string name="debug_unfreeze">Live</string>
+    <string name="debug_quick_cmds">Quick Commands · %1$s</string>
+    <string name="debug_add_cmd">+ Cmd</string>
+    <string name="debug_add_cmd_title">Add Quick Command</string>
+    <string name="debug_add_cmd_label">Button Name</string>
+    <string name="debug_add_cmd_label_hint">e.g. CALIBRATE</string>
+    <string name="debug_add_cmd_hex">Hex Payload</string>
+    <string name="debug_gatt_bind_hint">Tap ★ to bind a service to Terminal</string>
+    <string name="debug_gatt_bind_btn">★ Bind</string>
+    <string name="debug_gatt_empty_classic">Classic SPP uses RFCOMM serial stream with no GATT tree. Use Terminal directly.</string>
+    <string name="debug_gatt_empty_ble">No GATT services discovered yet. Verify connection or refresh cache.</string>
+    <string name="debug_mini_trace">Live Trace (TX / RX / NTF / RD)</string>
+    <string name="debug_open_terminal">Terminal →</string>
+    <string name="debug_char_test">Test</string>
+    <string name="debug_char_scope">Scope</string>
+    <string name="debug_diag_suggestion">Action: %1$s</string>
+    <string name="debug_diag_retry">Clear Cache &amp; Retry</string>
+    <string name="debug_ready_status">Ready — Serial GATT Engine Online</string>
+
+    <!-- Scope Screen -->
+    <string name="scope_title">Scope</string>
+    <string name="scope_schema">Schema</string>
+    <string name="scope_freeze">Freeze</string>
+    <string name="scope_run">Run</string>
+    <string name="scope_cursors">Cursors A/B</string>
+    <string name="scope_trigger_auto">Auto Roll</string>
+    <string name="scope_trigger_rising">↗ Rising</string>
+    <string name="scope_trigger_falling">↘ Falling</string>
+    <string name="scope_inject_fault">⚡ Spike</string>
+    <string name="scope_gauge_rpm">RPM</string>
+    <string name="scope_gauge_angle">Angle</string>
+    <string name="scope_gauge_temp">MOS Temp</string>
+    <string name="scope_flags_title">Status Flags · bitfield8</string>
+    <string name="scope_fullscreen">Full</string>
+    <string name="scope_exit_fullscreen">Exit</string>
+    <string name="scope_schema_dialog_title">Binary Protocol Schema (JSON)</string>
+    <string name="scope_schema_apply">Hot Reload</string>
+
+    <!-- Lab Screen -->
+    <string name="lab_title">Lab</string>
+    <string name="lab_subtitle">Benchmark · Macro · Virtual GATT · AI Reverse</string>
+    <string name="lab_tab_bench">Bench</string>
+    <string name="lab_tab_macro">Macro</string>
+    <string name="lab_tab_server">Server</string>
+    <string name="lab_tab_ai">AI Rev</string>
+    <string name="lab_link_params">Link Tuning</string>
+    <string name="lab_rx_throughput">RX Throughput</string>
+    <string name="lab_loss_rate">Seq Loss Rate</string>
+    <string name="lab_jitter_title">Frame Interval Jitter Histogram</string>
+    <string name="lab_start_bench">Start Throughput Test</string>
+    <string name="lab_running_bench">Testing %1$d%%…</string>
+    <string name="lab_share_md">Share MD</string>
+    <string name="lab_macro_subtitle">%1$d steps · Git-friendly regression script</string>
+    <string name="lab_macro_run">Run Suite</string>
+    <string name="lab_macro_running">Running…</string>
+    <string name="lab_server_title">Virtual GATT Server</string>
+    <string name="lab_server_on">Advertising · BLE 5.0 Extended</string>
+    <string name="lab_server_off">Stopped · Tap Start to advertise</string>
+    <string name="lab_server_start">Start</string>
+    <string name="lab_server_stop">Stop</string>
+    <string name="lab_server_freq">Notify Rate (%1$s)</string>
+    <string name="lab_server_clients_empty">Connected Centrals: Waiting…</string>
+    <string name="lab_server_clients_count">Connected Centrals (%1$d): %2$s</string>
+    <string name="lab_ai_heatmap">Byte Variance Heatmap (24 frames)</string>
+    <string name="lab_ai_legend">Gray=Header · Blue=Counter · Amber/Red=Telemetry · Violet=CRC</string>
+    <string name="lab_ai_infer_btn">Infer Struct &amp; Generate Schema</string>
+    <string name="lab_ai_result_title">Inferred · Confidence %1$d%%</string>
+    <string name="lab_ai_copy_prompt">Copy Prompt</string>
+    <string name="lab_ai_import_scope">Import Scope</string>
+    <string name="lab_export_pcapng">Export .pcapng</string>
+    <string name="lab_btsnoop_guide">btsnoop Guide</string>
+    <string name="lab_pro_tagline">One-time purchase · No ads · 100% offline</string>
+
+    <!-- Virtual Peripheral Templates -->
+    <string name="tpl_foc_title">FOC Motor</string>
+    <string name="tpl_foc_sub">Multi-ch binary stream</string>
+    <string name="tpl_nus_title">Nordic UART</string>
+    <string name="tpl_nus_sub">Virtual serial (NUS)</string>
+    <string name="tpl_hr_title">Heart Rate</string>
+    <string name="tpl_hr_sub">0x180D HR monitor</string>
+    <string name="tpl_bat_title">Battery &amp; Info</string>
+    <string name="tpl_bat_sub">0x180F standard</string>
+
+    <!-- Toasts -->
+    <string name="toast_copied_log">Log entry copied</string>
+    <string name="toast_copied_prompt">BYOK analysis prompt copied</string>
+    <string name="toast_generated_file">Exported %1$s</string>
+    <string name="toast_btsnoop_hint">Settings → Developer Options → Enable Bluetooth HCI snoop log</string>
+    <string name="toast_ble_perm_denied">Bluetooth permission denied — staying in Sandbox Demo mode</string>
+    <string name="toast_lang_updated">Language switched to %1$s</string>
 </resources>

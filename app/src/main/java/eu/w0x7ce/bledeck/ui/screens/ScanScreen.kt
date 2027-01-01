@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -63,11 +64,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.w0x7ce.bledeck.R
 import eu.w0x7ce.bledeck.core.model.DeviceTransport
 import eu.w0x7ce.bledeck.core.model.RadarViewMode
 import eu.w0x7ce.bledeck.core.model.ScanSortMode
@@ -152,7 +155,7 @@ fun ScanScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            "Scanner",
+                            stringResource(R.string.scan_title),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.5).sp,
@@ -172,7 +175,8 @@ fun ScanScreen(
                                 size = 6.dp
                             )
                             Text(
-                                if (state.isScanning) "${state.devices.size} 台" else "已暂停",
+                                if (state.isScanning) stringResource(R.string.scan_count_badge, state.devices.size)
+                                else stringResource(R.string.scan_paused_badge),
                                 style = MonoStyle.copy(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -182,34 +186,51 @@ fun ScanScreen(
                         }
                     }
                     Text(
-                        if (state.isDemoMode) "Zero-Hardware Sandbox · BLE 5.0 Extended" else "Live BLE 5.0 Extended + Classic · neverForLocation",
+                        stringResource(if (state.isDemoMode) R.string.scan_subtitle_demo else R.string.scan_subtitle_live),
                         fontSize = 11.sp,
                         color = LabColors.TextMuted
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(LabColors.CardElevated)
-                        .border(0.75.dp, LabColors.HairlineStrong, RoundedCornerShape(10.dp))
-                        .clickable { viewModel.toggleScanning() }
-                        .padding(horizontal = 13.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        if (state.isScanning) "暂停" else "扫描",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = LabColors.TxBlue
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(LabColors.Surface)
+                            .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(10.dp))
+                            .clickable { viewModel.setLanguageDialogVisible(true) }
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Default.Language, contentDescription = stringResource(R.string.action_language), tint = LabColors.TextSecondary, modifier = Modifier.size(14.dp))
+                        Text(state.appLanguage.shortBadge, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextSecondary))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(LabColors.CardElevated)
+                            .border(0.75.dp, LabColors.HairlineStrong, RoundedCornerShape(10.dp))
+                            .clickable { viewModel.toggleScanning() }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            stringResource(if (state.isScanning) R.string.action_pause else R.string.scan_btn_scan),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LabColors.TxBlue
+                        )
+                    }
                 }
             }
 
             Spacer(Modifier.height(10.dp))
             // Sleek Data Source Switcher: Sandbox Demo ↔ Real Hardware BLE!
+            val demoLbl = stringResource(R.string.scan_mode_demo)
+            val realLbl = stringResource(R.string.scan_mode_real)
             SegmentedControl(
                 items = listOf(true, false),
                 selectedItem = state.isDemoMode,
-                labelProvider = { if (it) "沙盒演示 (Demo)" else "实机蓝牙 (BLE 5.0)" },
+                labelProvider = { if (it) demoLbl else realLbl },
                 onSelect = { wantDemo ->
                     if (wantDemo && !state.isDemoMode) {
                         viewModel.switchToDemoMode()
@@ -259,7 +280,7 @@ fun ScanScreen(
                         modifier = Modifier.fillMaxWidth(),
                         decorationBox = { inner ->
                             if (state.scanSearchQuery.isEmpty()) {
-                                Text("搜索名称、MAC、厂商或 UUID…", fontSize = 12.sp, color = LabColors.TextDim)
+                                Text(stringResource(R.string.scan_search_placeholder), fontSize = 12.sp, color = LabColors.TextDim)
                             }
                             inner()
                         }
@@ -295,6 +316,14 @@ fun ScanScreen(
                         ScanFilterMode.CLASSIC -> state.devices.count { it.transport == DeviceTransport.CLASSIC }
                         ScanFilterMode.DECODED -> state.devices.count { it.decodedSummary.isNotBlank() }
                     }
+                    val modeLbl = stringResource(
+                        when (mode) {
+                            ScanFilterMode.ALL -> R.string.scan_filter_all
+                            ScanFilterMode.BLE -> R.string.scan_filter_ble
+                            ScanFilterMode.CLASSIC -> R.string.scan_filter_classic
+                            ScanFilterMode.DECODED -> R.string.scan_filter_decoded
+                        }
+                    )
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
@@ -303,7 +332,7 @@ fun ScanScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            "${mode.label} $count",
+                            "$modeLbl $count",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (selected) Color.White else LabColors.TextMuted
@@ -313,6 +342,13 @@ fun ScanScreen(
                 Box(modifier = Modifier.width(1.dp).height(14.dp).background(LabColors.Hairline))
                 ScanSortMode.entries.forEach { sort ->
                     val selected = state.scanSortMode == sort
+                    val sortLbl = stringResource(
+                        when (sort) {
+                            ScanSortMode.PINNED_FIRST -> R.string.scan_sort_pinned
+                            ScanSortMode.RSSI -> R.string.scan_sort_rssi
+                            ScanSortMode.RECENT -> R.string.scan_sort_recent
+                        }
+                    )
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
@@ -321,7 +357,7 @@ fun ScanScreen(
                             .padding(horizontal = 9.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            sort.label,
+                            sortLbl,
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) LabColors.RxGreen else LabColors.TextDim
@@ -335,7 +371,7 @@ fun ScanScreen(
             item {
                 PrecisionCard(backgroundColor = LabColors.Surface) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("RSSI 门槛", fontSize = 12.sp, color = LabColors.TextSecondary)
+                        Text(stringResource(R.string.scan_rssi_threshold), fontSize = 12.sp, color = LabColors.TextSecondary)
                         Text("≥ ${state.rssiThresholdDbm} dBm", style = MonoStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TxBlue))
                     }
                     Slider(
@@ -347,11 +383,11 @@ fun ScanScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { viewModel.toggleOnlyConnectable() }) {
                             Checkbox(checked = state.onlyConnectable, onCheckedChange = { viewModel.toggleOnlyConnectable() }, colors = CheckboxDefaults.colors(checkedColor = LabColors.TxBlue))
-                            Text("仅可连接", fontSize = 12.sp, color = LabColors.TextPrimary)
+                            Text(stringResource(R.string.scan_only_connectable), fontSize = 12.sp, color = LabColors.TextPrimary)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { viewModel.toggleOnlyFavorites() }) {
                             Checkbox(checked = state.onlyFavorites, onCheckedChange = { viewModel.toggleOnlyFavorites() }, colors = CheckboxDefaults.colors(checkedColor = LabColors.SysAmber))
-                            Text("仅已收藏", fontSize = 12.sp, color = LabColors.TextPrimary)
+                            Text(stringResource(R.string.scan_only_favorites), fontSize = 12.sp, color = LabColors.TextPrimary)
                         }
                     }
                 }
@@ -362,7 +398,7 @@ fun ScanScreen(
             item {
                 PrecisionCard(backgroundColor = LabColors.Surface) {
                     Text(
-                        if (state.isDemoMode) "没有匹配当前过滤条件的设备" else "正在扫描周边真实 BLE 5.0 / Classic 设备… 请确保设备正在广播",
+                        stringResource(if (state.isDemoMode) R.string.scan_empty_demo else R.string.scan_empty_live),
                         fontSize = 12.sp,
                         color = LabColors.TextMuted
                     )
@@ -416,14 +452,14 @@ private fun PinnedRssiRadarCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("RSSI Signal Monitor", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+                Text(stringResource(R.string.scan_rssi_title), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
                 LabBadge("${pinnedDevices.size}/4", LabColors.TxBlue)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RadarViewMode.entries.forEach { m ->
                     val sel = radarViewMode == m
                     Text(
-                        m.label,
+                        stringResource(if (m == RadarViewMode.CURVE) R.string.scan_radar_curve else R.string.scan_radar_sonar),
                         fontSize = 11.sp,
                         fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (sel) LabColors.TxBlue else LabColors.TextDim,
@@ -431,7 +467,7 @@ private fun PinnedRssiRadarCard(
                     )
                 }
                 Text(
-                    if (expanded) "收起" else "展开",
+                    stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
                     fontSize = 11.sp,
                     color = LabColors.TextMuted,
                     modifier = Modifier.clickable(onClick = onToggleExpand)
@@ -442,7 +478,7 @@ private fun PinnedRssiRadarCard(
         Spacer(Modifier.height(8.dp))
         if (pinnedDevices.isEmpty()) {
             Text(
-                "点击设备卡片左下角「追踪」固定最多 4 台设备，在密集蓝牙环境中保持曲线清晰。",
+                stringResource(R.string.scan_rssi_empty_hint),
                 fontSize = 11.sp,
                 color = LabColors.TextDim
             )
@@ -727,7 +763,7 @@ private fun ScannedDeviceCard(
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    if (isPinned) "槽${pinSlotIndex + 1}" else "追踪",
+                    if (isPinned) stringResource(R.string.scan_pin_slot, pinSlotIndex + 1) else stringResource(R.string.scan_pin_track),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = pinColor ?: LabColors.TextMuted
@@ -761,7 +797,7 @@ private fun ScannedDeviceCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (device.transport == DeviceTransport.CLASSIC) "打开 SPP" else "连接",
+                        stringResource(if (device.transport == DeviceTransport.CLASSIC) R.string.scan_open_spp else R.string.scan_connect),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
@@ -776,7 +812,7 @@ private fun ScannedDeviceCard(
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("不可连接", fontSize = 11.sp, color = LabColors.TextDim)
+                    Text(stringResource(R.string.scan_non_connectable), fontSize = 11.sp, color = LabColors.TextDim)
                 }
             }
         }
@@ -799,12 +835,12 @@ private fun RawAdInspectorSheet(device: ScannedDevice, onClose: () -> Unit) {
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
-                Text("RAW AD 字节剖析器 (TLV)", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+                Text(stringResource(R.string.scan_raw_ad_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
                 Text(device.name, style = MonoStyle.copy(fontSize = 11.sp, color = LabColors.TextMuted))
             }
-            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "关闭", tint = LabColors.TextMuted) }
+            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close), tint = LabColors.TextMuted) }
         }
-        Text("点击任意颜色段（Length | AD Type | Payload）同步高亮对应语义字段：", fontSize = 12.sp, color = LabColors.TextMuted)
+        Text(stringResource(R.string.scan_raw_ad_hint), fontSize = 12.sp, color = LabColors.TextMuted)
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -879,7 +915,7 @@ private fun RawAdInspectorSheet(device: ScannedDevice, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = LabColors.TxBlue, contentColor = Color.White)
-        ) { Text("完成", fontWeight = FontWeight.SemiBold) }
+        ) { Text(stringResource(R.string.action_done), fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(16.dp))
     }
 }

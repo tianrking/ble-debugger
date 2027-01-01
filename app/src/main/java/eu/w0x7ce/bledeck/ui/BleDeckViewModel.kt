@@ -7,6 +7,8 @@ import eu.w0x7ce.bledeck.BleDeckApplication
 import eu.w0x7ce.bledeck.core.ble.ClassicSppClient
 import eu.w0x7ce.bledeck.core.ble.DemoSignalGenerator
 import eu.w0x7ce.bledeck.core.dict.BluetoothDictionaries
+import eu.w0x7ce.bledeck.core.i18n.AppLanguage
+import eu.w0x7ce.bledeck.core.i18n.LanguageManager
 import eu.w0x7ce.bledeck.core.model.AiInferenceResult
 import eu.w0x7ce.bledeck.core.model.BenchmarkMetrics
 import eu.w0x7ce.bledeck.core.model.BlePhy
@@ -94,6 +96,8 @@ data class ScopeUiState(
 
 data class BleDeckUiState(
     val currentTab: MainTab = MainTab.DEBUG,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val showLanguageDialog: Boolean = false,
     val isDemoMode: Boolean = true,
     val isScanning: Boolean = true,
     val scanSearchQuery: String = "",
@@ -163,6 +167,7 @@ class BleDeckViewModel(application: Application) : AndroidViewModel(application)
 
     private val _uiState = MutableStateFlow(
         BleDeckUiState(
+            appLanguage = AppLanguage.fromTag(app.store.loadLanguageTag()),
             devices = DemoSignalGenerator.initialDemoDevices(),
             sessions = DemoSignalGenerator.initialDemoSessions(),
             quickCommands = app.store.loadQuickCommands() ?: DemoSignalGenerator.defaultQuickCommands(),
@@ -427,9 +432,19 @@ class BleDeckViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // ==================== NAVIGATION ====================
+    // ==================== NAVIGATION & I18N ====================
     fun selectTab(tab: MainTab) {
         _uiState.update { it.copy(currentTab = tab) }
+    }
+
+    fun setLanguageDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showLanguageDialog = visible) }
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        app.store.saveLanguageTag(language.tag)
+        LanguageManager.applySystemLocale(app, language)
+        _uiState.update { it.copy(appLanguage = language, showLanguageDialog = false) }
     }
 
     fun startRealBleScan() {

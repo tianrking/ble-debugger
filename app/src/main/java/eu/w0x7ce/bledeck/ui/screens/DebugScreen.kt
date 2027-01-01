@@ -43,11 +43,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.w0x7ce.bledeck.R
+import eu.w0x7ce.bledeck.core.i18n.LanguageManager
 import eu.w0x7ce.bledeck.core.model.ConnectedSession
 import eu.w0x7ce.bledeck.core.model.ConsoleFilter
 import eu.w0x7ce.bledeck.core.model.DeviceTransport
@@ -147,7 +151,7 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                 ActivityLedPill(
                     label = "RX",
                     countText = "${session.rxCount}",
-                    subText = session.lastStatusRttMs?.let { "RTT %.1fms".format(it) } ?: "等待回包",
+                    subText = session.lastStatusRttMs?.let { "RTT %.1fms".format(it) } ?: stringResource(R.string.debug_led_waiting),
                     color = LabColors.RxGreen,
                     isActive = rxHot,
                     modifier = Modifier.weight(1f)
@@ -155,7 +159,7 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                 ActivityLedPill(
                     label = "NTF",
                     countText = "${session.ntfCount}",
-                    subText = if (session.ntfRateHz > 0f) "%.0fHz · %dB/s".format(session.ntfRateHz, session.rxRateBytesPerSec) else "OFF",
+                    subText = if (session.ntfRateHz > 0f) "%.0fHz · %dB/s".format(session.ntfRateHz, session.rxRateBytesPerSec) else stringResource(R.string.debug_led_off),
                     color = LabColors.NtfTeal,
                     isActive = ntfHot && session.ntfRateHz > 0f,
                     modifier = Modifier.weight(1.15f)
@@ -175,7 +179,7 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "↻ 清缓存",
+                        stringResource(R.string.debug_refresh_cache),
                         fontSize = 11.sp,
                         color = LabColors.TextMuted,
                         modifier = Modifier.clickable { viewModel.refreshGattCache() }
@@ -189,10 +193,12 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
             }
 
             // Apple-style Segmented Switch
+            val termLbl = stringResource(R.string.debug_mode_terminal)
+            val gattLbl = stringResource(R.string.debug_mode_gatt)
             SegmentedControl(
                 items = DebugViewMode.entries,
                 selectedItem = state.debugViewMode,
-                labelProvider = { it.label },
+                labelProvider = { if (it == DebugViewMode.TERMINAL) termLbl else gattLbl },
                 onSelect = { viewModel.setDebugViewMode(it) }
             )
         }
@@ -222,6 +228,8 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
     }
 
     state.activeErrorDiagnostic?.let { diag ->
+        val ctx = LocalContext.current
+        val isZh = LanguageManager.isChineseActive(ctx)
         AlertDialog(
             onDismissRequest = { viewModel.dismissErrorDiagnostic() },
             containerColor = LabColors.Surface,
@@ -229,7 +237,7 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
             title = { Text("${diag.name} (${diag.code})", style = MonoStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = LabColors.ErrRed)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(diag.summaryZh, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LabColors.TextPrimary)
+                    Text(if (isZh) diag.summaryZh else diag.summaryEn, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LabColors.TextPrimary)
                     diag.causes.forEachIndexed { idx, cause -> Text("${idx + 1}. $cause", fontSize = 12.sp, color = LabColors.TextMuted) }
                     Box(
                         modifier = Modifier
@@ -237,7 +245,7 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                             .clip(RoundedCornerShape(10.dp))
                             .background(LabColors.Card)
                             .padding(10.dp)
-                    ) { Text("建议：${diag.recommendedAction}", fontSize = 11.sp, color = LabColors.TxBlue) }
+                    ) { Text(stringResource(R.string.debug_diag_suggestion, diag.recommendedAction), fontSize = 11.sp, color = LabColors.TxBlue) }
                 }
             },
             confirmButton = {
@@ -245,9 +253,9 @@ fun DebugScreen(state: BleDeckUiState, viewModel: BleDeckViewModel) {
                     onClick = { viewModel.dismissErrorDiagnostic(); viewModel.refreshGattCache() },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = LabColors.TxBlue, contentColor = Color.White)
-                ) { Text("清缓存重试", fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.debug_diag_retry), fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { viewModel.dismissErrorDiagnostic() }) { Text("关闭", color = LabColors.TextMuted) } }
+            dismissButton = { TextButton(onClick = { viewModel.dismissErrorDiagnostic() }) { Text(stringResource(R.string.action_close), color = LabColors.TextMuted) } }
         )
     }
 }
@@ -312,14 +320,14 @@ private fun TerminalWorkbenchMode(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (state.isConsolePaused) "继续" else "冻结",
+                    stringResource(if (state.isConsolePaused) R.string.debug_unfreeze else R.string.debug_freeze),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (state.isConsolePaused) LabColors.SysAmber else LabColors.TextMuted,
                     modifier = Modifier.clickable { viewModel.toggleConsolePause() }
                 )
                 Text(
-                    "清空",
+                    stringResource(R.string.action_clear),
                     fontSize = 11.sp,
                     color = LabColors.TextMuted,
                     modifier = Modifier.clickable { viewModel.clearActiveConsole() }
@@ -329,6 +337,7 @@ private fun TerminalWorkbenchMode(
         Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(LabColors.Hairline))
 
         // Live Log Stream (tap any row to copy!)
+        val copiedMsg = stringResource(R.string.toast_copied_log)
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -343,7 +352,7 @@ private fun TerminalWorkbenchMode(
                     entry = entry,
                     onClick = {
                         clipboard.setText(AnnotatedString("[${entry.direction.tag}] ${entry.channel} ${entry.message}"))
-                        viewModel.showToast("已复制该帧日志")
+                        viewModel.showToast(copiedMsg)
                     }
                 )
             }
@@ -392,11 +401,11 @@ private fun TerminalWorkbenchMode(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(if (quickPadExpanded) "▾" else "▸", color = LabColors.TextSecondary, fontSize = 11.sp)
-                    Text("快捷指令 · ${session.boundTxChar}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextSecondary)
+                    Text(stringResource(R.string.debug_quick_cmds, session.boundTxChar), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextSecondary)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "+ 指令",
+                        stringResource(R.string.debug_add_cmd),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = LabColors.TxBlue,
@@ -485,7 +494,7 @@ private fun TerminalWorkbenchMode(
                         .clickable { viewModel.sendCommand("CUSTOM", state.quickCommandInput) }
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Text(if (state.isTxSending) "…" else "发送", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text(if (state.isTxSending) "…" else stringResource(R.string.action_send), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                 }
             }
         }
@@ -507,7 +516,7 @@ private fun GattTreeExploreMode(
             item {
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("点 ★ 将服务绑定到控制台", fontSize = 11.sp, color = LabColors.TextMuted)
+                    Text(stringResource(R.string.debug_gatt_bind_hint), fontSize = 11.sp, color = LabColors.TextMuted)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(PayloadFormat.HEX, PayloadFormat.UTF8, PayloadFormat.I16_LE, PayloadFormat.F32_LE).forEach { fmt ->
                             val active = state.payloadFormat == fmt
@@ -528,8 +537,7 @@ private fun GattTreeExploreMode(
                 item {
                     PrecisionCard(backgroundColor = LabColors.Surface) {
                         Text(
-                            if (session.transport == DeviceTransport.CLASSIC) "Classic SPP 设备使用 RFCOMM 串口流，无 GATT 服务树。请直接前往控制台收发指令。"
-                            else "暂未发现 GATT 服务（请确认设备已连接或尝试清除 GATT 缓存）。",
+                            stringResource(if (session.transport == DeviceTransport.CLASSIC) R.string.debug_gatt_empty_classic else R.string.debug_gatt_empty_ble),
                             fontSize = 12.sp,
                             color = LabColors.TextMuted
                         )
@@ -553,10 +561,10 @@ private fun GattTreeExploreMode(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     LivePulseDot(LabColors.NtfTeal, size = 6.dp)
-                    Text("实时回显 (TX / RX / NTF / RD)", style = MonoStyle.copy(fontSize = 10.sp, color = LabColors.TextMuted))
+                    Text(stringResource(R.string.debug_mini_trace), style = MonoStyle.copy(fontSize = 10.sp, color = LabColors.TextMuted))
                 }
                 Text(
-                    "展开控制台 →",
+                    stringResource(R.string.debug_open_terminal),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = LabColors.TxBlue,
@@ -599,7 +607,7 @@ private fun GattServiceCard(
                         .background(LabColors.TxBlue.copy(alpha = 0.14f))
                         .clickable { viewModel.bindConsoleChannel(writeChar.shortCode, notifyChar.shortCode) }
                         .padding(horizontal = 9.dp, vertical = 4.dp)
-                ) { Text("★ 绑到控制台", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TxBlue) }
+                ) { Text(stringResource(R.string.debug_gatt_bind_btn), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TxBlue) }
             } else {
                 LabBadge(service.tag, LabColors.TextMuted)
             }
@@ -660,7 +668,7 @@ private fun GattCharacteristicRow(
                             .background(LabColors.RxGreen.copy(alpha = 0.14f))
                             .clickable { viewModel.selectTab(MainTab.SCOPE) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) { Text("示波", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.RxGreen) }
+                    ) { Text(stringResource(R.string.debug_char_scope), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.RxGreen) }
                 }
                 if (ch.properties.any { it.badge == "W" || it.badge == "WNR" }) {
                     Box(
@@ -669,7 +677,7 @@ private fun GattCharacteristicRow(
                             .background(LabColors.TxBlue)
                             .clickable { viewModel.sendCommand("TEST_${ch.shortCode}", "AA 55 01 01", targetCharOverride = ch.shortCode) }
                             .padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) { Text("点测", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
+                    ) { Text(stringResource(R.string.debug_char_test), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
                 }
             }
         }
@@ -705,7 +713,7 @@ private fun AddQuickCommandDialog(
         onDismissRequest = onDismiss,
         containerColor = LabColors.Surface,
         shape = RoundedCornerShape(18.dp),
-        title = { Text("添加快捷指令", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary) },
+        title = { Text(stringResource(R.string.debug_add_cmd_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -717,15 +725,15 @@ private fun AddQuickCommandDialog(
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text("按键名称", fontSize = 12.sp) },
-                    placeholder = { Text("如 CALIBRATE", fontSize = 12.sp) },
+                    label = { Text(stringResource(R.string.debug_add_cmd_label), fontSize = 12.sp) },
+                    placeholder = { Text(stringResource(R.string.debug_add_cmd_label_hint), fontSize = 12.sp) },
                     singleLine = true,
                     colors = fieldColors
                 )
                 OutlinedTextField(
                     value = hex,
                     onValueChange = { hex = it },
-                    label = { Text("Hex Payload", fontSize = 12.sp) },
+                    label = { Text(stringResource(R.string.debug_add_cmd_hex), fontSize = 12.sp) },
                     singleLine = true,
                     textStyle = MonoStyle.copy(fontSize = 12.sp),
                     colors = fieldColors
@@ -749,8 +757,8 @@ private fun AddQuickCommandDialog(
                 onClick = { onAdd(label, hex, trailer) },
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = LabColors.TxBlue, contentColor = Color.White)
-            ) { Text("保存", fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消", color = LabColors.TextMuted) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = LabColors.TextMuted) } }
     )
 }

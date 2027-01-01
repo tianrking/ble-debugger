@@ -60,4 +60,14 @@ class BleDeckStore(context: Context) {
         if (!f.exists()) return emptySet()
         return runCatching { json.decodeFromString<List<String>>(f.readText()).toSet() }.getOrDefault(emptySet())
     }
+
+    fun saveLanguageTag(tag: String) {
+        File(dir, "language.txt").writeText(tag)
+    }
+
+    fun loadLanguageTag(): String {
+        val f = File(dir, "language.txt")
+        if (!f.exists()) return ""
+        return runCatching { f.readText().trim() }.getOrDefault("")
+    }
 }

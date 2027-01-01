@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BleDeck</string>
+    <string name="play_title">BleDeck: BLE &amp; BT Protocol Lab</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_scan">扫描</string>
+    <string name="nav_debug">调试</string>
+    <string name="nav_scope">示波</string>
+    <string name="nav_lab">实验室</string>
+
+    <!-- Common -->
+    <string name="action_done">完成</string>
+    <string name="action_close">关闭</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">保存</string>
+    <string name="action_clear">清空</string>
+    <string name="action_export">导出</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_resume">继续</string>
+    <string name="action_expand">展开</string>
+    <string name="action_collapse">收起</string>
+    <string name="action_send">发送</string>
+    <string name="action_language">语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_en">English</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_dialog_title">应用语言</string>
+    <string name="lang_dialog_subtitle">基于 Android localeConfig 标准注册 · 后续扩展其他语言仅需新增资源文件。</string>
+
+    <!-- Scan Screen -->
+    <string name="scan_title">扫描雷达</string>
+    <string name="scan_count_badge">%1$d 台</string>
+    <string name="scan_paused_badge">已暂停</string>
+    <string name="scan_subtitle_demo">零硬件沙盒 · BLE 5.0 扩展广播</string>
+    <string name="scan_subtitle_live">实机 BLE 5.0 扩展 + 经典蓝牙 · 免定位扫描</string>
+    <string name="scan_btn_scan">扫描</string>
+    <string name="scan_mode_demo">沙盒演示 (Demo)</string>
+    <string name="scan_mode_real">实机蓝牙 (BLE 5.0)</string>
+    <string name="scan_rssi_title">RSSI 信号追踪</string>
+    <string name="scan_radar_curve">趋势曲线</string>
+    <string name="scan_radar_sonar">寻物雷达</string>
+    <string name="scan_rssi_empty_hint">点击设备卡片左下角「追踪」固定最多 4 台设备，在密集蓝牙环境中保持曲线清晰。</string>
+    <string name="scan_search_placeholder">搜索名称、MAC、厂商或 UUID…</string>
+    <string name="scan_filter_all">全部</string>
+    <string name="scan_filter_ble">BLE 5.0</string>
+    <string name="scan_filter_classic">经典</string>
+    <string name="scan_filter_decoded">已解码</string>
+    <string name="scan_sort_pinned">固定优先</string>
+    <string name="scan_sort_rssi">信号强度</string>
+    <string name="scan_sort_recent">最近活跃</string>
+    <string name="scan_rssi_threshold">RSSI 门槛</string>
+    <string name="scan_only_connectable">仅可连接</string>
+    <string name="scan_only_favorites">仅已收藏</string>
+    <string name="scan_empty_demo">没有匹配当前过滤条件的设备</string>
+    <string name="scan_empty_live">正在扫描周边真实 BLE 5.0 / 经典蓝牙设备… 请确保外设正在广播</string>
+    <string name="scan_pin_track">追踪</string>
+    <string name="scan_pin_slot">槽%1$d</string>
+    <string name="scan_connect">连接</string>
+    <string name="scan_open_spp">打开 SPP</string>
+    <string name="scan_non_connectable">不可连接</string>
+    <string name="scan_raw_ad_title">RAW AD 字节剖析器 (TLV)</string>
+    <string name="scan_raw_ad_hint">点击任意颜色段（Length | AD Type | Payload）同步高亮对应语义字段：</string>
+
+    <!-- Debug Screen -->
+    <string name="debug_mode_terminal">控制台</string>
+    <string name="debug_mode_gatt">GATT 服务树</string>
+    <string name="debug_led_waiting">等待回包</string>
+    <string name="debug_led_off">OFF</string>
+    <string name="debug_refresh_cache">↻ 清缓存</string>
+    <string name="debug_freeze">冻结</string>
+    <string name="debug_unfreeze">继续</string>
+    <string name="debug_quick_cmds">快捷指令 · %1$s</string>
+    <string name="debug_add_cmd">+ 指令</string>
+    <string name="debug_add_cmd_title">添加快捷指令</string>
+    <string name="debug_add_cmd_label">按键名称</string>
+    <string name="debug_add_cmd_label_hint">如 CALIBRATE</string>
+    <string name="debug_add_cmd_hex">Hex Payload</string>
+    <string name="debug_gatt_bind_hint">点 ★ 将服务绑定到控制台</string>
+    <string name="debug_gatt_bind_btn">★ 绑到控制台</string>
+    <string name="debug_gatt_empty_classic">Classic SPP 使用 RFCOMM 串口流，无 GATT 服务树。请直接前往控制台收发指令。</string>
+    <string name="debug_gatt_empty_ble">暂未发现 GATT 服务（请确认设备已连接或尝试清除 GATT 缓存）。</string>
+    <string name="debug_mini_trace">实时回显 (TX / RX / NTF / RD)</string>
+    <string name="debug_open_terminal">展开控制台 →</string>
+    <string name="debug_char_test">点测</string>
+    <string name="debug_char_scope">示波</string>
+    <string name="debug_diag_suggestion">建议：%1$s</string>
+    <string name="debug_diag_retry">清缓存重试</string>
+    <string name="debug_ready_status">准备就绪 — 串行 GATT 状态机在线</string>
+
+    <!-- Scope Screen -->
+    <string name="scope_title">示波器</string>
+    <string name="scope_schema">Schema</string>
+    <string name="scope_freeze">冻结</string>
+    <string name="scope_run">运行</string>
+    <string name="scope_cursors">游标 A/B</string>
+    <string name="scope_trigger_auto">自由滚动</string>
+    <string name="scope_trigger_rising">↗ 上升沿</string>
+    <string name="scope_trigger_falling">↘ 下降沿</string>
+    <string name="scope_inject_fault">⚡ 注入尖峰</string>
+    <string name="scope_gauge_rpm">转速 RPM</string>
+    <string name="scope_gauge_angle">电角度</string>
+    <string name="scope_gauge_temp">MOS 温度</string>
+    <string name="scope_flags_title">状态位 · bitfield8</string>
+    <string name="scope_fullscreen">全屏</string>
+    <string name="scope_exit_fullscreen">还原</string>
+    <string name="scope_schema_dialog_title">二进制协议 Schema (JSON)</string>
+    <string name="scope_schema_apply">热加载应用</string>
+
+    <!-- Lab Screen -->
+    <string name="lab_title">实验室</string>
+    <string name="lab_subtitle">压测 · 测试宏 · 虚拟 GATT · AI 逆向</string>
+    <string name="lab_tab_bench">压测</string>
+    <string name="lab_tab_macro">测试宏</string>
+    <string name="lab_tab_server">模拟器</string>
+    <string name="lab_tab_ai">AI 逆向</string>
+    <string name="lab_link_params">链路调优参数</string>
+    <string name="lab_rx_throughput">RX 实测吞吐</string>
+    <string name="lab_loss_rate">Seq 丢包率</string>
+    <string name="lab_jitter_title">帧间隔抖动直方图 (Jitter)</string>
+    <string name="lab_start_bench">开始吞吐压测</string>
+    <string name="lab_running_bench">压测中 %1$d%%…</string>
+    <string name="lab_share_md">分享 MD</string>
+    <string name="lab_macro_subtitle">%1$d 步 · 可纳入 Git 的回归脚本</string>
+    <string name="lab_macro_run">执行回归</string>
+    <string name="lab_macro_running">执行中…</string>
+    <string name="lab_server_title">GATT Server 虚拟外设</string>
+    <string name="lab_server_on">广播中 · BLE 5.0 扩展广播</string>
+    <string name="lab_server_off">已停止 · 点击右侧启动</string>
+    <string name="lab_server_start">开启</string>
+    <string name="lab_server_stop">停止</string>
+    <string name="lab_server_freq">推送频率 (%1$s)</string>
+    <string name="lab_server_clients_empty">当前连入 Central：等待连接…</string>
+    <string name="lab_server_clients_count">已连入 Central (%1$d)：%2$s</string>
+    <string name="lab_ai_heatmap">字节变化热力图 (24 帧)</string>
+    <string name="lab_ai_legend">灰=帧头常量 · 蓝=自增计数器 · 橙/红=动态遥测 · 紫=CRC</string>
+    <string name="lab_ai_infer_btn">推断二进制结构并生成 Schema</string>
+    <string name="lab_ai_result_title">推断结果 · 置信度 %1$d%%</string>
+    <string name="lab_ai_copy_prompt">复制 Prompt</string>
+    <string name="lab_ai_import_scope">导入 Scope</string>
+    <string name="lab_export_pcapng">导出 .pcapng</string>
+    <string name="lab_btsnoop_guide">btsnoop 指南</string>
+    <string name="lab_pro_tagline">一次买断 · 无广告 · 100% 本地离线隐私</string>
+
+    <!-- Virtual Peripheral Templates -->
+    <string name="tpl_foc_title">FOC 电机遥测</string>
+    <string name="tpl_foc_sub">多通道二进制波形</string>
+    <string name="tpl_nus_title">Nordic UART</string>
+    <string name="tpl_nus_sub">虚拟透传串口 (NUS)</string>
+    <string name="tpl_hr_title">Heart Rate</string>
+    <string name="tpl_hr_sub">0x180D 标准心率带</string>
+    <string name="tpl_bat_title">Battery &amp; Info</string>
+    <string name="tpl_bat_sub">0x180F 标准电量外设</string>
+
+    <!-- Toasts -->
+    <string name="toast_copied_log">已复制该帧日志</string>
+    <string name="toast_copied_prompt">已复制 BYOK 分析 Prompt</string>
+    <string name="toast_generated_file">已导出 %1$s</string>
+    <string name="toast_btsnoop_hint">系统设置 → 开发者选项 → 开启蓝牙 HCI 监听日志</string>
+    <string name="toast_ble_perm_denied">未授予蓝牙权限，继续使用零硬件沙盒模式</string>
+    <string name="toast_lang_updated">已切换语言为 %1$s</string>
+</resources>
