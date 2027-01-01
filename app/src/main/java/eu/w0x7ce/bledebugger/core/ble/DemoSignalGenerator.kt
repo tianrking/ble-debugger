@@ -280,7 +280,7 @@ object DemoSignalGenerator {
         QuickCommand("cmd-temp", "READ_TEMP", "AA 55 03 00", TrailerMode.CRC16_MODBUS, 0xFFF59E0B),
         QuickCommand("cmd-stop", "E_STOP", "AA 55 FF 00", TrailerMode.CRC16_MODBUS, 0xFFEF4444),
         QuickCommand("cmd-ping", "PING", "50 49 4E 47", TrailerMode.CRLF, 0xFF94A3B8),
-        QuickCommand("cmd-timeout", "模拟超时", "AA 55 FF EE", TrailerMode.CRC16_MODBUS, 0xFFEF4444, simulateTimeout = true)
+        QuickCommand("cmd-timeout", "TIMEOUT_SIM", "AA 55 FF EE", TrailerMode.CRC16_MODBUS, 0xFFEF4444, simulateTimeout = true)
     )
 
     fun defaultMacroProject(): MacroProject = MacroProject(

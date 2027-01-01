@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         if (granted) {
             viewModel.startRealBleScan()
         } else {
-            viewModel.showToast(getString(R.string.toast_ble_perm_denied))
+            viewModel.onBlePermissionDenied()
         }
     }
 
@@ -44,6 +44,10 @@ class MainActivity : ComponentActivity() {
                     onRequestRealBleScan = { requestBlePermissionsIfNeeded() }
                 )
             }
+        }
+        // Subsequent launches default to clean Live BLE mode and start scanning automatically
+        if (!viewModel.uiState.value.isDemoMode) {
+            requestBlePermissionsIfNeeded()
         }
     }
 

@@ -174,14 +174,16 @@ fun ScopeScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                     )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(LabColors.ErrRed.copy(alpha = 0.14f))
-                    .clickable { viewModel.injectFaultSpike() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(stringResource(R.string.scope_inject_fault), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LabColors.ErrRed)
+            if (state.isDemoMode) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(LabColors.ErrRed.copy(alpha = 0.14f))
+                        .clickable { viewModel.injectFaultSpike() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(stringResource(R.string.scope_inject_fault), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LabColors.ErrRed)
+                }
             }
         }
 
@@ -202,13 +204,14 @@ fun ScopeScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
 
             Spacer(Modifier.height(8.dp))
 
-            Canvas(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (sc.isFullscreen) 340.dp else 210.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(LabColors.ScopeCanvas)
             ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
 
@@ -284,6 +287,15 @@ fun ScopeScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                     drawLine(LabColors.TxBlue, Offset(ax, 0f), Offset(ax, h), strokeWidth = 2.2f, pathEffect = dash)
                     drawLine(LabColors.SysAmber, Offset(bx, 0f), Offset(bx, h), strokeWidth = 2.2f, pathEffect = dash)
                 }
+            }
+            if (rpmCount == 0) {
+                Text(
+                    stringResource(R.string.scope_empty_hint),
+                    fontSize = 11.sp,
+                    color = LabColors.TextMuted,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 20.dp)
+                )
+            }
             }
 
             if (sc.showCursors) {

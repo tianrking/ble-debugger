@@ -465,15 +465,19 @@ private fun AiReversePanel(state: BleDebuggerUiState, viewModel: BleDebuggerView
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            state.aiHeatmap.forEach { cell ->
-                val c = Color(cell.colorHex)
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(c.copy(alpha = 0.18f))
-                        .padding(horizontal = 6.dp, vertical = 3.5.dp)
-                ) {
-                    Text(cell.sampleHex, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = c))
+            if (state.aiHeatmap.isEmpty()) {
+                Text(stringResource(R.string.lab_ai_empty_hint), fontSize = 11.sp, color = LabColors.TextMuted)
+            } else {
+                state.aiHeatmap.forEach { cell ->
+                    val c = Color(cell.colorHex)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(c.copy(alpha = 0.18f))
+                            .padding(horizontal = 6.dp, vertical = 3.5.dp)
+                    ) {
+                        Text(cell.sampleHex, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = c))
+                    }
                 }
             }
         }

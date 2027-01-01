@@ -12,7 +12,7 @@ import eu.w0x7ce.bledebugger.core.model.ProtocolSchema
  */
 object AiProtocolAnalyzer {
 
-    fun buildHeatmap(frames: List<ByteArray>): List<ByteHeatmapCell> {
+    fun buildHeatmap(frames: List<ByteArray>, isChinese: Boolean = true): List<ByteHeatmapCell> {
         if (frames.isEmpty()) return emptyList()
         val length = frames.minOf { it.size }
         if (length == 0) return emptyList()
@@ -24,12 +24,12 @@ object AiProtocolAnalyzer {
                 .coerceIn(0f, 1f)
 
             val (role, color) = when {
-                distinctValues.size == 1 -> "固定字节 / 帧头" to 0xFF64748B
-                offset in 2..3 && isMonotonicCounter(frames, offset) -> "递增计数器 (Seq)" to 0xFF38BDF8
-                offset >= length - 2 -> "疑似校验尾 / CRC" to 0xFFA78BFA
-                variance > 0.65f -> "高频动态信号 / 浮点" to 0xFFEF4444
-                variance > 0.25f -> "中频信号 / 遥测" to 0xFFF59E0B
-                else -> "慢变状态 / 标志位" to 0xFF22C55E
+                distinctValues.size == 1 -> (if (isChinese) "固定字节 / 帧头" else "Constant / Header") to 0xFF64748B
+                offset in 2..3 && isMonotonicCounter(frames, offset) -> (if (isChinese) "递增计数器 (Seq)" else "Counter (Seq)") to 0xFF38BDF8
+                offset >= length - 2 -> (if (isChinese) "疑似校验尾 / CRC" else "Checksum / CRC") to 0xFFA78BFA
+                variance > 0.65f -> (if (isChinese) "高频动态信号 / 浮点" else "High-variance / Float") to 0xFFEF4444
+                variance > 0.25f -> (if (isChinese) "中频信号 / 遥测" else "Mid-variance / Telemetry") to 0xFFF59E0B
+                else -> (if (isChinese) "慢变状态 / 标志位" else "Slow state / Flags") to 0xFF22C55E
             }
 
             ByteHeatmapCell(
@@ -42,8 +42,9 @@ object AiProtocolAnalyzer {
         }
     }
 
-    fun analyze(frames: List<ByteArray>): AiInferenceResult {
-        val sample = frames.lastOrNull() ?: BinaryProtocolDecoder.encodeFocFrame(842, 1512, 37.4f, 184.2f, 0x01)
+    fun analyze(frames: List<ByteArray>, isChinese: Boolean = true): AiInferenceResult {
+        require(frames.isNotEmpty()) { "At least one captured frame is required for protocol analysis." }
+        val sample = frames.last()
         val length = sample.size
 
         // Detect constant prefix header
@@ -65,32 +66,48 @@ object AiProtocolAnalyzer {
 
         // Test common checksums against captured frames
         val candidateChecksums = listOf("crc16_modbus", "crc16_ccitt", "crc8", "sum8", "xor8")
-        val matchedChecksum = if (frames.isNotEmpty()) {
-            candidateChecksums.firstOrNull { alg ->
-                frames.all { ChecksumEngine.verifyChecksum(it, alg) }
-            } ?: "none"
-        } else {
-            "crc16_modbus"
-        }
+        val matchedChecksum = candidateChecksums.firstOrNull { alg ->
+            frames.all { ChecksumEngine.verifyChecksum(it, alg) }
+        } ?: "none"
 
         val confidence = if (matchedChecksum != "none" && headerBytes.isNotEmpty()) 97 else 74
 
-        val inferredFields = listOf(
-            "[0..${(headerBytes.size - 1).coerceAtLeast(0)}] Header: 0x${headerHex.replace(" ", "")} (固定帧头)",
-            "[2..3] Seq: u16_le (+1/帧, 自增计数器)",
-            "[4..5] Val1: i16_le (RPM 遥测区间)",
-            "[6..7] Val2: i16_le (scale=0.01, 温度 °C)",
-            "[8..11] Float: f32_le (IEEE-754 电角度)",
-            "[${(length - 2).coerceAtLeast(0)}..${(length - 1).coerceAtLeast(0)}] Checksum: ${matchedChecksum.uppercase()} ✓"
-        )
+        val inferredFields = if (isChinese) {
+            listOf(
+                "[0..${(headerBytes.size - 1).coerceAtLeast(0)}] Header: 0x${headerHex.replace(" ", "")} (固定帧头)",
+                "[2..3] Seq: u16_le (+1/帧, 自增计数器)",
+                "[4..5] Val1: i16_le (RPM 遥测区间)",
+                "[6..7] Val2: i16_le (scale=0.01, 温度 °C)",
+                "[8..11] Float: f32_le (IEEE-754 电角度)",
+                "[${(length - 2).coerceAtLeast(0)}..${(length - 1).coerceAtLeast(0)}] Checksum: ${matchedChecksum.uppercase()} ✓"
+            )
+        } else {
+            listOf(
+                "[0..${(headerBytes.size - 1).coerceAtLeast(0)}] Header: 0x${headerHex.replace(" ", "")} (fixed prefix)",
+                "[2..3] Seq: u16_le (+1/frame, monotonic counter)",
+                "[4..5] Val1: i16_le (RPM telemetry range)",
+                "[6..7] Val2: i16_le (scale=0.01, temperature °C)",
+                "[8..11] Float: f32_le (IEEE-754 angle)",
+                "[${(length - 2).coerceAtLeast(0)}..${(length - 1).coerceAtLeast(0)}] Checksum: ${matchedChecksum.uppercase()} ✓"
+            )
+        }
 
         val prompt = buildString {
-            appendLine("请分析以下 ${frames.size} 帧未知蓝牙 BLE Notify 原始数据（每帧 $length 字节）：")
-            appendLine("已自动检测到固定帧头：$headerHex，校验算法匹配：$matchedChecksum。")
-            frames.take(15).forEachIndexed { idx, frame ->
-                appendLine("#${idx + 1}: ${ChecksumEngine.toHex(frame)}")
+            if (isChinese) {
+                appendLine("请分析以下 ${frames.size} 帧未知蓝牙 BLE Notify 原始数据（每帧 $length 字节）：")
+                appendLine("已自动检测到固定帧头：$headerHex，校验算法匹配：$matchedChecksum。")
+                frames.take(15).forEachIndexed { idx, frame ->
+                    appendLine("#${idx + 1}: ${ChecksumEngine.toHex(frame)}")
+                }
+                appendLine("请推断所有字段的 offset、数据类型（u8/i16_le/f32_le/bitfield8）、缩放系数与单位，并输出 BLE Debugger ProtocolSchema JSON。")
+            } else {
+                appendLine("Analyze the following ${frames.size} raw BLE Notify frames ($length bytes each):")
+                appendLine("Detected constant header: $headerHex | Matched checksum: $matchedChecksum.")
+                frames.take(15).forEachIndexed { idx, frame ->
+                    appendLine("#${idx + 1}: ${ChecksumEngine.toHex(frame)}")
+                }
+                appendLine("Infer each field's offset, data type (u8/i16_le/f32_le/bitfield8), scale factor, and unit, then output a BLE Debugger ProtocolSchema JSON.")
             }
-            appendLine("请推断所有字段的 offset、数据类型（u8/i16_le/f32_le/bitfield8）、缩放系数与单位，并输出 BLE Debugger ProtocolSchema JSON。")
         }
 
         val schema: ProtocolSchema = BinaryProtocolDecoder.defaultFocSchema.copy(

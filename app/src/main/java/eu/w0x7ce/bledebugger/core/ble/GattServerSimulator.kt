@@ -30,6 +30,7 @@ class GattServerSimulator(private val context: Context) {
     private val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
     private var gattServer: BluetoothGattServer? = null
     private var notifyChar: BluetoothGattCharacteristic? = null
+    private var lastPayload: ByteArray = ByteArray(0)
 
     private val _isAdvertising = MutableStateFlow(false)
     val isAdvertising: StateFlow<Boolean> = _isAdvertising.asStateFlow()
@@ -37,12 +38,25 @@ class GattServerSimulator(private val context: Context) {
     private val _connectedClients = MutableStateFlow<List<String>>(emptyList())
     val connectedClients: StateFlow<List<String>> = _connectedClients.asStateFlow()
 
-    fun start(template: VirtualPeripheralTemplate): Boolean {
-        val adapter = manager?.adapter ?: return false
-        if (!adapter.isEnabled) return false
-        stop()
+    private val _lastError = MutableStateFlow<String?>(null)
+    val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
-        val server = manager.openGattServer(context, serverCallback) ?: return false
+    fun start(template: VirtualPeripheralTemplate): Boolean {
+        val adapter = manager?.adapter ?: run {
+            _lastError.value = "Bluetooth adapter unavailable"
+            return false
+        }
+        if (!adapter.isEnabled) {
+            _lastError.value = "Bluetooth is turned off"
+            return false
+        }
+        stop()
+        _lastError.value = null
+
+        val server = manager.openGattServer(context, serverCallback) ?: run {
+            _lastError.value = "Failed to open BluetoothGattServer"
+            return false
+        }
         gattServer = server
 
         val svcUuid = UUID.fromString(template.serviceUuid)
@@ -59,26 +73,41 @@ class GattServerSimulator(private val context: Context) {
                 BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE
             )
         )
+        val rxChar = BluetoothGattCharacteristic(
+            UUID.fromString("0000FF12-0000-1000-8000-00805F9B34FB"),
+            BluetoothGattCharacteristic.PROPERTY_WRITE or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE,
+            BluetoothGattCharacteristic.PERMISSION_WRITE
+        )
         service.addCharacteristic(txChar)
+        service.addCharacteristic(rxChar)
         notifyChar = txChar
 
         server.addService(service)
 
-        val advertiser = adapter.bluetoothLeAdvertiser ?: return false
+        val advertiser = adapter.bluetoothLeAdvertiser ?: run {
+            _lastError.value = "Device does not support BLE advertising"
+            stop()
+            return false
+        }
         val settings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
             .setConnectable(true)
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
             .build()
+        // Split 128-bit UUID and device name across AdvData + ScanResponse to stay within 31 bytes
         val data = AdvertiseData.Builder()
-            .setIncludeDeviceName(true)
+            .setIncludeDeviceName(false)
             .addServiceUuid(ParcelUuid(svcUuid))
             .build()
-        advertiser.startAdvertising(settings, data, advertiseCallback)
+        val scanResponse = AdvertiseData.Builder()
+            .setIncludeDeviceName(true)
+            .build()
+        advertiser.startAdvertising(settings, data, scanResponse, advertiseCallback)
         return true
     }
 
     fun pushFrame(payload: ByteArray) {
+        lastPayload = payload
         val server = gattServer ?: return
         val ch = notifyChar ?: return
         _connectedClients.value.forEach { addr ->
@@ -109,11 +138,13 @@ class GattServerSimulator(private val context: Context) {
 
     private val advertiseCallback = object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
+            _lastError.value = null
             _isAdvertising.value = true
         }
 
         override fun onStartFailure(errorCode: Int) {
             _isAdvertising.value = false
+            _lastError.value = "Advertising failed (code=$errorCode)"
         }
     }
 
@@ -126,6 +157,32 @@ class GattServerSimulator(private val context: Context) {
                 current.remove(device.address)
             }
             _connectedClients.value = current
+        }
+
+        override fun onCharacteristicReadRequest(
+            device: BluetoothDevice,
+            requestId: Int,
+            offset: Int,
+            characteristic: BluetoothGattCharacteristic
+        ) {
+            val slice = if (offset < lastPayload.size) {
+                lastPayload.copyOfRange(offset, lastPayload.size)
+            } else ByteArray(0)
+            gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, slice)
+        }
+
+        override fun onCharacteristicWriteRequest(
+            device: BluetoothDevice,
+            requestId: Int,
+            characteristic: BluetoothGattCharacteristic,
+            preparedWrite: Boolean,
+            responseNeeded: Boolean,
+            offset: Int,
+            value: ByteArray?
+        ) {
+            if (responseNeeded) {
+                gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
+            }
         }
 
         override fun onDescriptorWriteRequest(

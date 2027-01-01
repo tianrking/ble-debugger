@@ -78,7 +78,45 @@ import eu.w0x7ce.bledebugger.ui.theme.MonoStyle
 
 @Composable
 fun DebugScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
-    val session = state.activeSession ?: return
+    val session = state.activeSession
+    if (session == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(LabColors.Background)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            PrecisionCard(backgroundColor = LabColors.Surface, cornerRadius = 20.dp, padding = 22.dp) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.debug_empty_title),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LabColors.TextPrimary
+                    )
+                    Text(
+                        stringResource(R.string.debug_empty_subtitle),
+                        fontSize = 12.sp,
+                        color = LabColors.TextMuted
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = { viewModel.selectTab(MainTab.SCAN) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = LabColors.TxBlue, contentColor = Color.White)
+                    ) {
+                        Text(stringResource(R.string.debug_go_scanner), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+        return
+    }
     val nowNs = System.nanoTime()
     val txHot = nowNs - session.lastTxNs < 600_000_000L
     val rxHot = nowNs - session.lastRxNs < 600_000_000L
@@ -133,6 +171,13 @@ fun DebugScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                         Text(
                             s.txPhy.label,
                             style = MonoStyle.copy(fontSize = 9.5.sp, color = if (active) LabColors.TxBlue else LabColors.TextDim)
+                        )
+                        Text(
+                            "×",
+                            style = MonoStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = LabColors.TextDim),
+                            modifier = Modifier
+                                .clickable { viewModel.disconnectSession(s.sessionId) }
+                                .padding(start = 2.dp)
                         )
                     }
                 }
@@ -236,16 +281,18 @@ fun DebugScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
             shape = RoundedCornerShape(18.dp),
             title = { Text("${diag.name} (${diag.code})", style = MonoStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = LabColors.ErrRed)) },
             text = {
+                val causes = if (isZh) diag.causes else diag.causesEn.ifEmpty { diag.causes }
+                val action = if (isZh) diag.recommendedAction else diag.recommendedActionEn.ifEmpty { diag.recommendedAction }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (isZh) diag.summaryZh else diag.summaryEn, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LabColors.TextPrimary)
-                    diag.causes.forEachIndexed { idx, cause -> Text("${idx + 1}. $cause", fontSize = 12.sp, color = LabColors.TextMuted) }
+                    causes.forEachIndexed { idx, cause -> Text("${idx + 1}. $cause", fontSize = 12.sp, color = LabColors.TextMuted) }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(LabColors.Card)
                             .padding(10.dp)
-                    ) { Text(stringResource(R.string.debug_diag_suggestion, diag.recommendedAction), fontSize = 11.sp, color = LabColors.TxBlue) }
+                    ) { Text(stringResource(R.string.debug_diag_suggestion, action), fontSize = 11.sp, color = LabColors.TxBlue) }
                 }
             },
             confirmButton = {
@@ -373,7 +420,7 @@ private fun TerminalWorkbenchMode(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                session.lastStatusText,
+                session.lastStatusText.ifBlank { stringResource(R.string.debug_ready_status) },
                 style = MonoStyle.copy(fontSize = 10.sp, color = statusColor),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -50,7 +50,7 @@ class ClassicSppClient(private val scope: CoroutineScope) {
 
     suspend fun write(bytes: ByteArray): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val out = socket?.outputStream ?: error("SPP 未连接")
+            val out = socket?.outputStream ?: error("SPP not connected")
             out.write(bytes)
             out.flush()
         }

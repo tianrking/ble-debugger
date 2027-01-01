@@ -397,8 +397,13 @@ fun ScanScreen(
         if (filteredDevices.isEmpty()) {
             item {
                 PrecisionCard(backgroundColor = LabColors.Surface) {
+                    val emptyRes = when {
+                        state.isDemoMode -> R.string.scan_empty_demo
+                        state.isScanning -> R.string.scan_empty_live
+                        else -> R.string.scan_empty_live_idle
+                    }
                     Text(
-                        stringResource(if (state.isDemoMode) R.string.scan_empty_demo else R.string.scan_empty_live),
+                        stringResource(emptyRes),
                         fontSize = 12.sp,
                         color = LabColors.TextMuted
                     )

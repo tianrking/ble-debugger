@@ -70,4 +70,10 @@ class BleDebuggerStore(context: Context) {
         if (!f.exists()) return ""
         return runCatching { f.readText().trim() }.getOrDefault("")
     }
+
+    fun hasCompletedFirstLaunch(): Boolean = File(dir, "first_launch_done.txt").exists()
+
+    fun markFirstLaunchCompleted() {
+        runCatching { File(dir, "first_launch_done.txt").writeText("1") }
+    }
 }

@@ -1,11 +1,15 @@
 package eu.w0x7ce.bledebugger.ui
 
 import android.app.Application
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import eu.w0x7ce.bledebugger.BleDebuggerApplication
+import eu.w0x7ce.bledebugger.R
 import eu.w0x7ce.bledebugger.core.ble.ClassicSppClient
 import eu.w0x7ce.bledebugger.core.ble.DemoSignalGenerator
+import eu.w0x7ce.bledebugger.core.ble.SerialGattEngine
 import eu.w0x7ce.bledebugger.core.dict.BluetoothDictionaries
 import eu.w0x7ce.bledebugger.core.i18n.AppLanguage
 import eu.w0x7ce.bledebugger.core.i18n.LanguageManager
@@ -19,9 +23,12 @@ import eu.w0x7ce.bledebugger.core.model.ConsoleEntry
 import eu.w0x7ce.bledebugger.core.model.ConsoleFilter
 import eu.w0x7ce.bledebugger.core.model.DeviceTransport
 import eu.w0x7ce.bledebugger.core.model.GattErrorDiagnostic
+import eu.w0x7ce.bledebugger.core.model.GattProperty
 import eu.w0x7ce.bledebugger.core.model.LogDirection
 import eu.w0x7ce.bledebugger.core.model.MacroProject
+import eu.w0x7ce.bledebugger.core.model.MacroStep
 import eu.w0x7ce.bledebugger.core.model.MacroStepStatus
+import eu.w0x7ce.bledebugger.core.model.MacroStepType
 import eu.w0x7ce.bledebugger.core.model.MainTab
 import eu.w0x7ce.bledebugger.core.model.PayloadFormat
 import eu.w0x7ce.bledebugger.core.model.ProtocolSchema
@@ -36,6 +43,7 @@ import eu.w0x7ce.bledebugger.core.model.WriteMode
 import eu.w0x7ce.bledebugger.core.protocol.AiProtocolAnalyzer
 import eu.w0x7ce.bledebugger.core.protocol.BinaryProtocolDecoder
 import eu.w0x7ce.bledebugger.core.protocol.ChecksumEngine
+import eu.w0x7ce.bledebugger.core.protocol.KalmanRssiFilter
 import eu.w0x7ce.bledebugger.core.protocol.LockFreeRingBuffer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -53,22 +61,22 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 enum class ScanFilterMode(val label: String) {
-    ALL("全部"),
+    ALL("All"),
     BLE("BLE 5.0"),
     CLASSIC("Classic"),
-    DECODED("已解码")
+    DECODED("Decoded")
 }
 
 enum class DebugViewMode(val label: String) {
-    TERMINAL("控制台 Terminal"),
-    GATT_TREE("GATT 服务树")
+    TERMINAL("Terminal"),
+    GATT_TREE("GATT Tree")
 }
 
 enum class LabSubTab(val label: String) {
-    BENCHMARK("压测"),
-    MACRO("测试宏"),
-    SERVER("模拟器"),
-    AI_REVERSE("AI 逆向")
+    BENCHMARK("Bench"),
+    MACRO("Macro"),
+    SERVER("Server"),
+    AI_REVERSE("AI Rev")
 }
 
 data class ScopeUiState(
@@ -81,25 +89,41 @@ data class ScopeUiState(
     val ch1Visible: Boolean = true,
     val ch2Visible: Boolean = true,
     val ch3Visible: Boolean = true,
-    val rpmCurrent: Int = 1512,
-    val rpmMin: Int = 980,
-    val rpmMax: Int = 2045,
-    val rpmAvg: Int = 1498,
-    val angleDeg: Float = 184.2f,
-    val tempC: Float = 37.4f,
-    val flagsByte: Int = 0x01,
-    val latestRawHex: String = "AA 55 4A 03 DC 05 84 0E 9A 99 49 42 01 B4 2E",
-    val sampleRateHz: Float = 100f,
+    val rpmCurrent: Int = 0,
+    val rpmMin: Int = 0,
+    val rpmMax: Int = 0,
+    val rpmAvg: Int = 0,
+    val angleDeg: Float = 0f,
+    val tempC: Float = 0f,
+    val flagsByte: Int = 0,
+    val latestRawHex: String = "",
+    val sampleRateHz: Float = 0f,
     val tickVersion: Long = 0L,
     val isFullscreen: Boolean = false
 )
 
+private fun idleBenchmarkMetrics(): BenchmarkMetrics = BenchmarkMetrics(
+    isRunning = false,
+    progress = 0f,
+    mtu = 247,
+    phy = BlePhy.PHY_2M,
+    priority = ConnectionPriorityMode.HIGH,
+    txThroughputKBs = 0f,
+    rxThroughputKBs = 0f,
+    packetsPerSecond = 0,
+    totalPackets = 0,
+    lostPackets = 0,
+    outOfOrderPackets = 0,
+    estimatedConnIntervalMs = 0f,
+    jitterHistogramBins = emptyList()
+)
+
 data class BleDebuggerUiState(
-    val currentTab: MainTab = MainTab.DEBUG,
+    val currentTab: MainTab = MainTab.SCAN,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showLanguageDialog: Boolean = false,
-    val isDemoMode: Boolean = true,
-    val isScanning: Boolean = true,
+    val isDemoMode: Boolean = false,
+    val isScanning: Boolean = false,
     val scanSearchQuery: String = "",
     val scanFilterMode: ScanFilterMode = ScanFilterMode.ALL,
     val rssiThresholdDbm: Int = -95,
@@ -108,15 +132,11 @@ data class BleDebuggerUiState(
     val scanSortMode: ScanSortMode = ScanSortMode.PINNED_FIRST,
     val radarViewMode: RadarViewMode = RadarViewMode.CURVE,
     val isRssiChartExpanded: Boolean = true,
-    val pinnedRssiAddresses: List<String> = listOf(
-        "EC:62:60:9A:14:F2",
-        "D4:81:CA:3F:09:11",
-        "E1:9F:33:01:4A:1C"
-    ),
+    val pinnedRssiAddresses: List<String> = emptyList(),
     val devices: List<ScannedDevice> = emptyList(),
     val inspectedDevice: ScannedDevice? = null,
     val sessions: List<ConnectedSession> = emptyList(),
-    val activeSessionId: String = "demo-esp32",
+    val activeSessionId: String = "",
     val debugViewMode: DebugViewMode = DebugViewMode.TERMINAL,
     val payloadFormat: PayloadFormat = PayloadFormat.HEX,
     val writeMode: WriteMode = WriteMode.WITH_RESPONSE,
@@ -131,7 +151,7 @@ data class BleDebuggerUiState(
     val scope: ScopeUiState = ScopeUiState(),
     val showSchemaDialog: Boolean = false,
     val labSubTab: LabSubTab = LabSubTab.BENCHMARK,
-    val benchmark: BenchmarkMetrics = BenchmarkMetrics(),
+    val benchmark: BenchmarkMetrics = idleBenchmarkMetrics(),
     val macroProject: MacroProject = DemoSignalGenerator.defaultMacroProject(),
     val isMacroRunning: Boolean = false,
     val serverAdvertising: Boolean = false,
@@ -159,30 +179,142 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
     val tempBuffer = LockFreeRingBuffer(capacity = 180)
 
     private val capturedFrames = ArrayDeque<ByteArray>(32)
+    private val pendingTxStartNs = mutableMapOf<String, Long>()
+    private val ntfWindow = mutableMapOf<String, ArrayDeque<Pair<Long, Int>>>()
+    private val savedFavorites = mutableSetOf<String>()
+
+    // Live benchmark capture state
+    @Volatile
+    private var benchmarkCaptureActive = false
+    private var benchmarkPackets = 0
+    private var benchmarkBytes = 0L
+    private var benchmarkLastNs = 0L
+    private val benchmarkDeltasMs = mutableListOf<Float>()
+
     private var seqCounter = 842
     private var simPhase = 0.0
     private var faultFramesRemaining = 0
     private var loopJob: Job? = null
     private var toastJob: Job? = null
+    private var serverPushJob: Job? = null
 
     private val _uiState = MutableStateFlow(
         BleDebuggerUiState(
+            currentTab = MainTab.SCAN,
             appLanguage = AppLanguage.fromTag(app.store.loadLanguageTag()),
-            devices = DemoSignalGenerator.initialDemoDevices(),
-            sessions = DemoSignalGenerator.initialDemoSessions(),
             quickCommands = app.store.loadQuickCommands() ?: DemoSignalGenerator.defaultQuickCommands(),
             macroProject = app.store.loadMacros()?.firstOrNull() ?: DemoSignalGenerator.defaultMacroProject()
         )
     )
     val uiState: StateFlow<BleDebuggerUiState> = _uiState.asStateFlow()
 
+    private fun lctx(): Context = LanguageManager.wrapContext(app, _uiState.value.appLanguage).first
+    private fun tr(@StringRes id: Int, vararg args: Any): String = lctx().getString(id, *args)
+
     init {
-        seedInitialScopeAndLogs()
+        savedFavorites.addAll(app.store.loadFavorites())
+        val savedSchema = app.store.loadSchemas()?.firstOrNull()
+        if (savedSchema != null) {
+            _uiState.update { it.copy(scope = it.scope.copy(activeSchema = savedSchema)) }
+        }
+
+        val isFirstLaunch = !app.store.hasCompletedFirstLaunch()
+        if (isFirstLaunch) {
+            app.store.markFirstLaunchCompleted()
+            enterDemoSandboxState(showToastMsg = false)
+        } else {
+            // Subsequent launches stay cleanly in Live BLE mode with zero demo artifacts
+            _uiState.update {
+                it.copy(
+                    currentTab = MainTab.SCAN,
+                    isDemoMode = false,
+                    isScanning = false,
+                    devices = emptyList(),
+                    pinnedRssiAddresses = emptyList(),
+                    sessions = emptyList(),
+                    activeSessionId = "",
+                    scope = ScopeUiState(activeSchema = savedSchema ?: BinaryProtocolDecoder.defaultFocSchema),
+                    benchmark = idleBenchmarkMetrics(),
+                    aiHeatmap = emptyList(),
+                    aiInference = null
+                )
+            }
+        }
         observeRealBleEvents()
         startSignalAndRssiEngine()
     }
 
-    private fun seedInitialScopeAndLogs() {
+    private fun enterDemoSandboxState(showToastMsg: Boolean) {
+        rpmBuffer.clear()
+        angleBuffer.clear()
+        tempBuffer.clear()
+        capturedFrames.clear()
+        seqCounter = 842
+        simPhase = 0.0
+        faultFramesRemaining = 0
+
+        val demoDevices = DemoSignalGenerator.initialDemoDevices().map { d ->
+            d.copy(isFavorite = d.address in savedFavorites || d.isFavorite)
+        }
+        val demoSessions = DemoSignalGenerator.initialDemoSessions()
+
+        _uiState.update {
+            it.copy(
+                isDemoMode = true,
+                isScanning = true,
+                devices = demoDevices,
+                pinnedRssiAddresses = listOf(
+                    "EC:62:60:9A:14:F2",
+                    "D4:81:CA:3F:09:11",
+                    "E1:9F:33:01:4A:1C"
+                ),
+                sessions = demoSessions,
+                activeSessionId = "demo-esp32",
+                benchmark = BenchmarkMetrics()
+            )
+        }
+        seedInitialDemoScopeAndLogs()
+        if (showToastMsg) {
+            showToast(tr(R.string.toast_demo_mode_enabled))
+        }
+    }
+
+    private fun clearAllDemoState() {
+        loopJob?.cancel()
+        loopJob = null
+        faultFramesRemaining = 0
+        rpmBuffer.clear()
+        angleBuffer.clear()
+        tempBuffer.clear()
+        capturedFrames.clear()
+        pendingTxStartNs.clear()
+        ntfWindow.clear()
+        benchmarkCaptureActive = false
+
+        _uiState.update { state ->
+            val realSessions = state.sessions.filterNot { it.isDemo }
+            val nextActive = realSessions.firstOrNull { it.sessionId == state.activeSessionId }?.sessionId
+                ?: realSessions.firstOrNull()?.sessionId
+                ?: ""
+            state.copy(
+                isLoopSending = false,
+                isTxSending = false,
+                devices = state.devices.filterNot { it.isDemo },
+                pinnedRssiAddresses = state.pinnedRssiAddresses.filter { addr ->
+                    state.devices.any { it.address == addr && !it.isDemo }
+                },
+                sessions = realSessions,
+                activeSessionId = nextActive,
+                scope = ScopeUiState(activeSchema = state.scope.activeSchema),
+                benchmark = idleBenchmarkMetrics(),
+                aiHeatmap = emptyList(),
+                aiInference = null,
+                inspectedDevice = state.inspectedDevice?.takeUnless { it.isDemo }
+            )
+        }
+    }
+
+    private fun seedInitialDemoScopeAndLogs() {
         for (i in 0 until 180) {
             val t = i * 0.06
             rpmBuffer.push((1500.0 + sin(t) * 410.0 + sin(t * 3.1) * 55.0).toFloat())
@@ -200,15 +332,35 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                 )
             }
         }
+        val rpmStats = rpmBuffer.stats()
         appendLog("demo-esp32", LogDirection.SYS, "ENGINE", "Connected ESP32-S3_FOC_V2 (MTU=247, PHY=LE 2M, CI=7.5ms)")
         appendLog("demo-esp32", LogDirection.SYS, "QUEUE", "SerialGattEngine online · Queue=64 · Timeout=5000ms")
         appendLog("demo-esp32", LogDirection.TX, "0xFF12", "MOTOR_EN [W] -> AA 55 01 01 [CRC16 7A 3C]")
         appendLog("demo-esp32", LogDirection.RX, "0xFF11", "AA 55 00 OK (GATT_SUCCESS) · RTT 8.1ms", rttMs = 8.1f, highlight = true)
         appendLog("demo-esp32", LogDirection.NTF, "0xFF11", "AA 55 4A 03 DC 05 9C 0E ... · rpm=1512, 37.4°C")
 
-        val heatmap = AiProtocolAnalyzer.buildHeatmap(capturedFrames.toList())
-        val inference = AiProtocolAnalyzer.analyze(capturedFrames.toList())
-        _uiState.update { it.copy(aiHeatmap = heatmap, aiInference = inference) }
+        val isZh = LanguageManager.isChineseActive(lctx())
+        val frames = capturedFrames.toList()
+        val heatmap = AiProtocolAnalyzer.buildHeatmap(frames, isChinese = isZh)
+        val inference = if (frames.isNotEmpty()) AiProtocolAnalyzer.analyze(frames, isChinese = isZh) else null
+        _uiState.update {
+            it.copy(
+                scope = it.scope.copy(
+                    rpmCurrent = rpmStats.current.toInt(),
+                    rpmMin = rpmStats.min.toInt(),
+                    rpmMax = rpmStats.max.toInt(),
+                    rpmAvg = rpmStats.avg.toInt(),
+                    angleDeg = angleBuffer.latest(),
+                    tempC = tempBuffer.latest(),
+                    flagsByte = 0x01,
+                    sampleRateHz = 30f,
+                    latestRawHex = ChecksumEngine.toHex(frames.last()),
+                    tickVersion = it.scope.tickVersion + 1
+                ),
+                aiHeatmap = heatmap,
+                aiInference = inference
+            )
+        }
     }
 
     private fun observeRealBleEvents() {
@@ -218,7 +370,33 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             }
         }
         viewModelScope.launch {
+            app.gattServerSimulator.isAdvertising.collect { adv ->
+                _uiState.update { it.copy(serverAdvertising = adv) }
+                if (!adv) {
+                    serverPushJob?.cancel()
+                    serverPushJob = null
+                }
+            }
+        }
+        viewModelScope.launch {
+            app.gattServerSimulator.lastError.collect { err ->
+                if (!err.isNullOrBlank()) {
+                    showToast(err)
+                }
+            }
+        }
+        viewModelScope.launch {
+            sppClient.incoming.collect { bytes ->
+                val session = _uiState.value.sessions.firstOrNull {
+                    !it.isDemo && it.transport == DeviceTransport.CLASSIC && it.isConnected
+                } ?: return@collect
+                val nowNs = System.nanoTime()
+                handleIncomingTelemetryFrame(session.sessionId, "SPP_RX", bytes, nowNs, LogDirection.RX)
+            }
+        }
+        viewModelScope.launch {
             app.scannerController.results.collect { device ->
+                if (_uiState.value.isDemoMode) return@collect
                 _uiState.update { state ->
                     val existing = state.devices.indexOfFirst { it.address == device.address }
                     val updated = state.devices.toMutableList()
@@ -227,13 +405,14 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                         val hist = (prev.rssiHistory + device.smoothedRssi).takeLast(48)
                         val rawHist = (prev.rawRssiHistory + device.rawRssi.toFloat()).takeLast(48)
                         updated[existing] = device.copy(
-                            isFavorite = prev.isFavorite,
+                            isFavorite = prev.isFavorite || device.address in savedFavorites,
                             rssiHistory = hist,
                             rawRssiHistory = rawHist
                         )
                     } else {
                         updated.add(
                             device.copy(
+                                isFavorite = device.address in savedFavorites,
                                 rssiHistory = listOf(device.smoothedRssi),
                                 rawRssiHistory = listOf(device.rawRssi.toFloat())
                             )
@@ -247,68 +426,104 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             app.gattEngine.events.collect { event ->
                 val sessionId = _uiState.value.sessions.firstOrNull {
                     when (event) {
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.Connected -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.Disconnected -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.MtuChanged -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.PhyUpdated -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.CharacteristicRead -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.CharacteristicWritten -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.CharacteristicNotify -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.RssiRead -> it.deviceAddress == event.address
-                        is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.Error -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.Connected -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.Disconnected -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.MtuChanged -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.PhyUpdated -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.CharacteristicRead -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.CharacteristicWritten -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.CharacteristicNotify -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.RssiRead -> it.deviceAddress == event.address
+                        is SerialGattEngine.GattEvent.Error -> it.deviceAddress == event.address
                     }
                 }?.sessionId ?: _uiState.value.activeSessionId
 
                 when (event) {
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.Connected -> {
-                        appendLog(sessionId, LogDirection.SYS, "GATT", "已连接并发现 ${event.services.size} 个服务")
-                        updateSession(sessionId) { it.copy(isConnected = true, services = event.services) }
+                    is SerialGattEngine.GattEvent.Connected -> {
+                        val allChars = event.services.flatMap { it.characteristics }
+                        val txChar = allChars.firstOrNull {
+                            GattProperty.WRITE_NO_RESPONSE in it.properties || GattProperty.WRITE in it.properties
+                        }?.shortCode ?: "—"
+                        val rxChar = allChars.firstOrNull {
+                            GattProperty.NOTIFY in it.properties || GattProperty.INDICATE in it.properties
+                        }?.shortCode ?: allChars.firstOrNull {
+                            GattProperty.READ in it.properties
+                        }?.shortCode ?: "—"
+                        val boundServices = event.services.map { svc ->
+                            svc.copy(
+                                characteristics = svc.characteristics.map { ch ->
+                                    ch.copy(
+                                        isBoundTx = ch.shortCode == txChar,
+                                        isBoundRx = ch.shortCode == rxChar
+                                    )
+                                }
+                            )
+                        }
+                        appendLog(sessionId, LogDirection.SYS, "GATT", tr(R.string.log_gatt_connected, event.services.size))
+                        if (txChar != "—" || rxChar != "—") {
+                            appendLog(sessionId, LogDirection.SYS, "BIND", tr(R.string.log_channel_bound, txChar, rxChar))
+                        }
+                        updateSession(sessionId) {
+                            it.copy(
+                                isConnected = true,
+                                services = boundServices,
+                                boundTxChar = txChar,
+                                boundRxChar = rxChar
+                            )
+                        }
                     }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.Disconnected -> {
-                        appendLog(sessionId, LogDirection.ERR, "GATT", "连接已断开 (status=${event.status})")
-                        updateSession(sessionId) { it.copy(isConnected = false) }
+                    is SerialGattEngine.GattEvent.Disconnected -> {
+                        appendLog(sessionId, LogDirection.ERR, "GATT", tr(R.string.log_gatt_disconnected, event.status), statusCode = event.status)
+                        updateSession(sessionId) { it.copy(isConnected = false, ntfRateHz = 0f, rxRateBytesPerSec = 0) }
                     }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.MtuChanged -> {
-                        appendLog(sessionId, LogDirection.SYS, "MTU", "协商成功: ${event.mtu} bytes")
+                    is SerialGattEngine.GattEvent.MtuChanged -> {
+                        appendLog(sessionId, LogDirection.SYS, "MTU", tr(R.string.log_mtu_negotiated, event.mtu))
                         updateSession(sessionId) { it.copy(mtu = event.mtu) }
                     }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.PhyUpdated -> {
+                    is SerialGattEngine.GattEvent.PhyUpdated -> {
                         appendLog(sessionId, LogDirection.SYS, "PHY", "TX=${event.txPhy.label}, RX=${event.rxPhy.label}")
                         updateSession(sessionId) { it.copy(txPhy = event.txPhy, rxPhy = event.rxPhy) }
                     }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.CharacteristicRead -> {
-                        appendLog(
-                            sessionId, LogDirection.RD, event.uuid.take(8),
-                            ChecksumEngine.formatBytes(event.value, _uiState.value.payloadFormat),
-                            rawBytes = event.value, statusCode = event.status, highlight = true
-                        )
-                    }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.CharacteristicWritten -> {
-                        appendLog(
-                            sessionId, LogDirection.SYS, "WRITE",
-                            "Callback status=${event.status}", statusCode = event.status
-                        )
-                    }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.CharacteristicNotify -> {
-                        val decoded = BinaryProtocolDecoder.decodeBinaryFrame(
-                            event.value, _uiState.value.scope.activeSchema, event.timestampNs
-                        )
-                        if (decoded != null) {
-                            decoded.values["rpm"]?.toFloat()?.let { rpmBuffer.push(it) }
-                            decoded.values["angle"]?.toFloat()?.let { angleBuffer.push(it) }
-                            decoded.values["temp"]?.toFloat()?.let { tempBuffer.push(it) }
-                        }
+                    is SerialGattEngine.GattEvent.CharacteristicRead -> {
+                        val rtt = pendingTxStartNs.remove(sessionId)?.let { (System.nanoTime() - it) / 1_000_000f }
                         val chShort = BluetoothDictionaries.formatShortCode(event.uuid)
                         appendLog(
-                            sessionId, LogDirection.NTF, chShort,
-                            ChecksumEngine.toHex(event.value), rawBytes = event.value
+                            sessionId, LogDirection.RD, chShort,
+                            ChecksumEngine.formatBytes(event.value, _uiState.value.payloadFormat),
+                            rawBytes = event.value, statusCode = event.status, rttMs = rtt, highlight = true
                         )
                         updateCharacteristicValue(sessionId, chShort, event.value)
+                        if (rtt != null) {
+                            updateSession(sessionId) { it.copy(lastStatusRttMs = rtt, lastStatusError = event.status != 0) }
+                        }
                     }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.RssiRead -> {
+                    is SerialGattEngine.GattEvent.CharacteristicWritten -> {
+                        val rtt = pendingTxStartNs.remove(sessionId)?.let { (System.nanoTime() - it) / 1_000_000f }
+                        val chShort = BluetoothDictionaries.formatShortCode(event.uuid)
+                        val rttSuffix = rtt?.let { " · RTT %.1fms".format(it) }.orEmpty()
+                        appendLog(
+                            sessionId, LogDirection.RX, chShort,
+                            "ACK status=${event.status}$rttSuffix",
+                            statusCode = event.status,
+                            rttMs = rtt,
+                            highlight = true
+                        )
+                        updateSession(sessionId) {
+                            it.copy(
+                                lastStatusText = "✓ $chShort ACK (status=${event.status})$rttSuffix",
+                                lastStatusRttMs = rtt ?: it.lastStatusRttMs,
+                                lastStatusError = event.status != 0
+                            )
+                        }
+                    }
+                    is SerialGattEngine.GattEvent.CharacteristicNotify -> {
+                        val chShort = BluetoothDictionaries.formatShortCode(event.uuid)
+                        handleIncomingTelemetryFrame(sessionId, chShort, event.value, event.timestampNs, LogDirection.NTF)
+                    }
+                    is SerialGattEngine.GattEvent.RssiRead -> {
                         updateSession(sessionId) { it.copy(rssiDbm = event.rssi) }
                     }
-                    is eu.w0x7ce.bledebugger.core.ble.SerialGattEngine.GattEvent.Error -> {
+                    is SerialGattEngine.GattEvent.Error -> {
                         appendLog(sessionId, LogDirection.ERR, "GATT", event.message, statusCode = event.status)
                     }
                 }
@@ -316,13 +531,117 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    private fun handleIncomingTelemetryFrame(
+        sessionId: String,
+        chShort: String,
+        bytes: ByteArray,
+        timestampNs: Long,
+        direction: LogDirection
+    ) {
+        // Sliding 1-second window for real Hz and B/s calculation
+        val win = ntfWindow.getOrPut(sessionId) { ArrayDeque() }
+        win.addLast(timestampNs to bytes.size)
+        val cutoff = timestampNs - 1_000_000_000L
+        while (win.isNotEmpty() && win.first().first < cutoff) {
+            win.removeFirst()
+        }
+        val hz = win.size.toFloat()
+        val bps = win.sumOf { it.second }
+
+        // Benchmark live capture hook
+        if (benchmarkCaptureActive) {
+            if (benchmarkLastNs > 0L) {
+                val deltaMs = (timestampNs - benchmarkLastNs) / 1_000_000f
+                if (deltaMs in 0.1f..500f) {
+                    synchronized(benchmarkDeltasMs) { benchmarkDeltasMs.add(deltaMs) }
+                }
+            }
+            benchmarkLastNs = timestampNs
+            benchmarkPackets++
+            benchmarkBytes += bytes.size
+        }
+
+        // Capture frames for AI Reverse analysis
+        if (capturedFrames.size >= 24) capturedFrames.removeFirst()
+        capturedFrames.addLast(bytes)
+        val isZh = LanguageManager.isChineseActive(lctx())
+        val heatmap = if (capturedFrames.size <= 24) AiProtocolAnalyzer.buildHeatmap(capturedFrames.toList(), isChinese = isZh) else _uiState.value.aiHeatmap
+
+        // Try binary schema first, then VOFA+ text CSV line
+        val activeSchema = _uiState.value.scope.activeSchema
+        val binDecoded = BinaryProtocolDecoder.decodeBinaryFrame(bytes, activeSchema, timestampNs)
+        val textDecoded = if (binDecoded == null) {
+            val txt = bytes.toString(Charsets.UTF_8).trim()
+            BinaryProtocolDecoder.parseTextLine(txt, timestampNs)
+        } else emptyMap()
+
+        var decodedSummary = ""
+        if (binDecoded != null) {
+            binDecoded.values["rpm"]?.toFloat()?.let { rpmBuffer.push(it) }
+            binDecoded.values["angle"]?.toFloat()?.let { angleBuffer.push(it) }
+            binDecoded.values["temp"]?.toFloat()?.let { tempBuffer.push(it) }
+            decodedSummary = binDecoded.values.entries.joinToString(" · ") { (k, v) -> "$k=%.1f".format(v) }
+        } else if (textDecoded.isNotEmpty()) {
+            val vals = textDecoded.values.toList()
+            rpmBuffer.push(vals[0].toFloat())
+            if (vals.size >= 2) angleBuffer.push(vals[1].toFloat())
+            if (vals.size >= 3) tempBuffer.push(vals[2].toFloat())
+            decodedSummary = textDecoded.entries.take(4).joinToString(", ") { (k, v) -> "$k=%.2f".format(v) }
+        }
+
+        val rawHex = ChecksumEngine.toHex(bytes)
+        val logMsg = if (decodedSummary.isNotBlank()) "$rawHex | $decodedSummary" else ChecksumEngine.formatBytes(bytes, _uiState.value.payloadFormat)
+        if (!_uiState.value.isConsolePaused) {
+            appendLog(sessionId, direction, chShort, logMsg, rawBytes = bytes)
+        } else {
+            updateSession(sessionId) { s ->
+                s.copy(
+                    ntfCount = if (direction == LogDirection.NTF || direction == LogDirection.IND) s.ntfCount + 1 else s.ntfCount,
+                    rxCount = if (direction == LogDirection.RX) s.rxCount + 1 else s.rxCount,
+                    lastNtfNs = timestampNs
+                )
+            }
+        }
+        updateSession(sessionId) { s ->
+            s.copy(
+                ntfRateHz = hz,
+                rxRateBytesPerSec = bps,
+                services = s.services.map { svc ->
+                    svc.copy(characteristics = svc.characteristics.map { ch ->
+                        if (ch.shortCode == chShort) ch.copy(lastValue = bytes, lastUpdateHz = hz) else ch
+                    })
+                }
+            )
+        }
+
+        val rpmStats = rpmBuffer.stats()
+        _uiState.update { st ->
+            st.copy(
+                scope = st.scope.copy(
+                    rpmCurrent = if (rpmBuffer.size() > 0) rpmStats.current.toInt() else st.scope.rpmCurrent,
+                    rpmMin = if (rpmBuffer.size() > 0) rpmStats.min.toInt() else st.scope.rpmMin,
+                    rpmMax = if (rpmBuffer.size() > 0) rpmStats.max.toInt() else st.scope.rpmMax,
+                    rpmAvg = if (rpmBuffer.size() > 0) rpmStats.avg.toInt() else st.scope.rpmAvg,
+                    angleDeg = if (angleBuffer.size() > 0) angleBuffer.latest() else st.scope.angleDeg,
+                    tempC = if (tempBuffer.size() > 0) tempBuffer.latest() else st.scope.tempC,
+                    latestRawHex = rawHex,
+                    sampleRateHz = hz,
+                    tickVersion = st.scope.tickVersion + 1
+                ),
+                aiHeatmap = heatmap
+            )
+        }
+    }
+
     private fun startSignalAndRssiEngine() {
         viewModelScope.launch {
             var tick = 0L
             while (isActive) {
-                delay(33L) // ~30Hz simulation feed driving smooth 60fps Canvas draws
-                tick++
+                delay(33L) // ~30Hz demo simulation feed driving smooth 60fps Canvas draws
                 val state = _uiState.value
+                // Strictly only simulate demo waveforms/RSSI while explicitly in Sandbox Demo mode
+                if (!state.isDemoMode) continue
+                tick++
                 if (!state.scope.isPaused) {
                     simPhase += 0.14
                     seqCounter = (seqCounter + 1) and 0xFFFF
@@ -344,11 +663,6 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                     if (capturedFrames.size >= 24) capturedFrames.removeFirst()
                     capturedFrames.addLast(frame)
 
-                    if (state.serverAdvertising) {
-                        app.gattServerSimulator.pushFrame(frame)
-                    }
-
-                    // Keep Demo 0xFF11 Notify LED, counter, live Hz, and GATT byte preview actively ticking!
                     val espSession = state.sessions.firstOrNull { it.sessionId == "demo-esp32" }
                     val notifyEnabled = espSession?.services
                         ?.flatMap { it.characteristics }
@@ -369,7 +683,6 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                                 }
                             )
                         }
-                        // Emit throttled NTF lines into terminal (~1.2Hz) so users visibly see Notify streaming without flooding
                         if (tick % 24L == 0L && !state.isConsolePaused) {
                             val summary = "rpm=$rpm · ang=%.0f° · %.1f°C".format(angle, temp)
                             appendLog(
@@ -395,6 +708,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                                     angleDeg = angle,
                                     tempC = temp,
                                     flagsByte = flags,
+                                    sampleRateHz = 30f,
                                     latestRawHex = ChecksumEngine.toHex(frame),
                                     tickVersion = tick
                                 )
@@ -405,7 +719,6 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                     }
                 }
 
-                // Update RSSI trend lines @ ~4Hz while scanning (both raw scatter & Kalman smooth)
                 if (state.isScanning && tick % 8L == 0L) {
                     _uiState.update { st ->
                         st.copy(
@@ -418,7 +731,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                                     val nextSmooth = (prevSmooth * 0.72f + rawNext * 0.28f).coerceIn(-92f, -34f)
                                     d.copy(
                                         smoothedRssi = nextSmooth,
-                                        estimatedDistanceMeters = eu.w0x7ce.bledebugger.core.protocol.KalmanRssiFilter.estimateDistanceMeters(nextSmooth),
+                                        estimatedDistanceMeters = KalmanRssiFilter.estimateDistanceMeters(nextSmooth),
                                         rssiHistory = (d.rssiHistory + nextSmooth).takeLast(48),
                                         rawRssiHistory = (d.rawRssiHistory + rawNext).takeLast(48),
                                         lastSeenNs = System.nanoTime()
@@ -428,6 +741,25 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                         )
                     }
                 }
+            }
+        }
+    }
+
+    private fun startServerPushLoop() {
+        serverPushJob?.cancel()
+        serverPushJob = viewModelScope.launch {
+            var pSeq = 1
+            var phase = 0.0
+            while (isActive && _uiState.value.serverAdvertising) {
+                val hz = _uiState.value.serverFrequencyHz.coerceIn(10, 200)
+                val intervalMs = (1000L / hz).coerceAtLeast(5L)
+                phase += 0.14
+                val rpm = (1500.0 + sin(phase) * 400.0).toInt()
+                val temp = (37.0 + sin(phase * 0.25) * 1.2).toFloat()
+                val angle = ((pSeq * 8.5f) % 360f)
+                val frame = BinaryProtocolDecoder.encodeFocFrame(pSeq++ and 0xFFFF, rpm, temp, angle, 0x01)
+                app.gattServerSimulator.pushFrame(frame)
+                delay(intervalMs)
             }
         }
     }
@@ -447,50 +779,43 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(appLanguage = language, showLanguageDialog = false) }
     }
 
+    fun onBlePermissionDenied() {
+        clearAllDemoState()
+        _uiState.update { it.copy(isDemoMode = false, isScanning = false) }
+        showToast(tr(R.string.toast_ble_perm_denied))
+    }
+
     fun startRealBleScan() {
+        clearAllDemoState()
+        _uiState.update { it.copy(isDemoMode = false) }
         val ok = app.scannerController.startScanning()
         if (ok) {
-            _uiState.update {
-                it.copy(
-                    isScanning = true,
-                    isDemoMode = false,
-                    devices = it.devices.filterNot { d -> d.isDemo },
-                    pinnedRssiAddresses = emptyList()
-                )
-            }
-            showToast("已启动真实 BLE 5.0 扩展 + Classic 扫描")
+            _uiState.update { it.copy(isScanning = true) }
+            showToast(tr(R.string.toast_live_scan_started))
         } else {
-            _uiState.update { it.copy(isScanning = true, isDemoMode = true) }
-            showToast("蓝牙未开启或不可用，保留沙盒演示模式")
+            // Stay in clean Live mode rather than polluting with demo devices
+            _uiState.update { it.copy(isScanning = false) }
+            showToast(tr(R.string.toast_bt_unavailable))
         }
     }
 
     fun switchToDemoMode() {
         app.scannerController.stopScanning()
-        val demoDevices = DemoSignalGenerator.initialDemoDevices()
-        _uiState.update {
-            it.copy(
-                isDemoMode = true,
-                isScanning = true,
-                devices = demoDevices,
-                pinnedRssiAddresses = listOf(
-                    "EC:62:60:9A:14:F2",
-                    "D4:81:CA:3F:09:11",
-                    "E1:9F:33:01:4A:1C"
-                )
-            )
-        }
-        showToast("已切回零硬件沙盒演示模式")
+        enterDemoSandboxState(showToastMsg = true)
     }
 
     fun toggleScanning() {
         val next = !_uiState.value.isScanning
         if (!next) {
             app.scannerController.stopScanning()
+            _uiState.update { it.copy(isScanning = false) }
         } else if (!_uiState.value.isDemoMode) {
-            app.scannerController.startScanning()
+            val ok = app.scannerController.startScanning()
+            _uiState.update { it.copy(isScanning = ok) }
+            if (!ok) showToast(tr(R.string.toast_bt_unavailable))
+        } else {
+            _uiState.update { it.copy(isScanning = true) }
         }
-        _uiState.update { it.copy(isScanning = next) }
     }
 
     fun addQuickCommand(label: String, payloadHex: String, trailer: TrailerMode) {
@@ -508,13 +833,15 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             app.store.saveQuickCommands(updated)
             st.copy(quickCommands = updated)
         }
-        showToast("已添加快捷指令：$cleanLabel")
+        showToast(tr(R.string.toast_cmd_added, cleanLabel))
     }
 
     override fun onCleared() {
         loopJob?.cancel()
         toastJob?.cancel()
+        serverPushJob?.cancel()
         app.scannerController.stopScanning()
+        app.gattEngine.disconnectAll()
         app.gattServerSimulator.stop()
         sppClient.disconnect()
         super.onCleared()
@@ -537,12 +864,12 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             _uiState.update { it.copy(pinnedRssiAddresses = current - address) }
         } else {
             if (current.size >= 4) {
-                showToast("最多同时追踪 4 台设备的 RSSI 曲线，请先取消 1 台")
+                showToast(tr(R.string.toast_pin_limit))
                 return
             }
             _uiState.update { it.copy(pinnedRssiAddresses = current + address) }
             val name = _uiState.value.devices.firstOrNull { it.address == address }?.name ?: address
-            showToast("已固定到 RSSI 雷达槽位 ${current.size + 1}/4：$name")
+            showToast(tr(R.string.toast_pin_added, current.size + 1, name))
         }
     }
 
@@ -551,7 +878,10 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             val updated = state.devices.map {
                 if (it.address == address) it.copy(isFavorite = !it.isFavorite) else it
             }
-            app.store.saveFavorites(updated.filter { it.isFavorite }.map { it.address }.toSet())
+            val favs = updated.filter { it.isFavorite }.map { it.address }.toSet()
+            savedFavorites.clear()
+            savedFavorites.addAll(favs)
+            app.store.saveFavorites(favs)
             state.copy(devices = updated)
         }
     }
@@ -562,7 +892,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             _uiState.update {
                 it.copy(activeSessionId = existing.sessionId, currentTab = MainTab.DEBUG)
             }
-            showToast("已切换到 ${device.name} 会话")
+            showToast(tr(R.string.toast_session_switched, device.name))
             return
         }
         val sessionId = "sess-${device.address}"
@@ -572,9 +902,18 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             deviceName = device.name,
             transport = device.transport,
             isDemo = device.isDemo,
+            isConnected = device.isDemo,
             rssiDbm = device.rawRssi,
-            boundTxChar = if (device.transport == DeviceTransport.CLASSIC) "SPP_TX" else "0xFF12",
-            boundRxChar = if (device.transport == DeviceTransport.CLASSIC) "SPP_RX" else "0xFF11"
+            boundTxChar = when {
+                device.transport == DeviceTransport.CLASSIC -> "SPP_TX"
+                device.isDemo -> "0xFF12"
+                else -> "—"
+            },
+            boundRxChar = when {
+                device.transport == DeviceTransport.CLASSIC -> "SPP_RX"
+                device.isDemo -> "0xFF11"
+                else -> "—"
+            }
         )
         _uiState.update {
             it.copy(
@@ -583,17 +922,55 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                 currentTab = MainTab.DEBUG
             )
         }
+        appendLog(sessionId, LogDirection.SYS, "CONN", tr(R.string.log_conn_establishing, device.name, device.address))
+        showToast(tr(R.string.toast_connecting_device, device.name))
+
         if (!device.isDemo) {
-            app.scannerController.getRemoteDevice(device.address)?.let { btDev ->
-                if (device.transport == DeviceTransport.BLE) {
-                    app.gattEngine.connect(btDev)
-                } else {
-                    viewModelScope.launch { sppClient.connect(btDev) }
+            val btDev = app.scannerController.getRemoteDevice(device.address)
+            if (btDev == null) {
+                appendLog(sessionId, LogDirection.ERR, "CONN", "Invalid BluetoothDevice address: ${device.address}")
+                return
+            }
+            if (device.transport == DeviceTransport.BLE) {
+                app.gattEngine.connect(btDev)
+            } else {
+                viewModelScope.launch {
+                    sppClient.connect(btDev)
+                        .onSuccess {
+                            updateSession(sessionId) { it.copy(isConnected = true) }
+                            appendLog(sessionId, LogDirection.SYS, "SPP", tr(R.string.log_spp_connected))
+                        }
+                        .onFailure { err ->
+                            val msg = err.message ?: "error"
+                            appendLog(sessionId, LogDirection.ERR, "SPP", msg)
+                            showToast(tr(R.string.toast_spp_failed, msg))
+                        }
                 }
             }
         }
-        appendLog(sessionId, LogDirection.SYS, "CONN", "连接建立 -> ${device.name} (${device.address})")
-        showToast("已通过串行引擎连接 ${device.name}")
+    }
+
+    fun disconnectSession(sessionId: String) {
+        val target = _uiState.value.sessions.firstOrNull { it.sessionId == sessionId } ?: return
+        if (!target.isDemo) {
+            if (target.transport == DeviceTransport.BLE) {
+                app.gattEngine.disconnect(target.deviceAddress)
+            } else {
+                sppClient.disconnect()
+            }
+        }
+        ntfWindow.remove(sessionId)
+        pendingTxStartNs.remove(sessionId)
+        _uiState.update { state ->
+            val remaining = state.sessions.filterNot { it.sessionId == sessionId }
+            val nextActive = if (state.activeSessionId == sessionId) {
+                remaining.firstOrNull()?.sessionId.orEmpty()
+            } else {
+                state.activeSessionId
+            }
+            state.copy(sessions = remaining, activeSessionId = nextActive)
+        }
+        showToast(tr(R.string.toast_disconnected_device, target.deviceName))
     }
 
     // ==================== DEBUG TAB (OPTIMAL 2-MODE WORKBENCH) ====================
@@ -615,7 +992,9 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
         } else WriteMode.WITH_RESPONSE
         _uiState.update { it.copy(writeMode = next) }
         val sid = _uiState.value.activeSessionId
-        appendLog(sid, LogDirection.SYS, "MODE", "Write Type -> ${next.description}")
+        if (sid.isNotEmpty()) {
+            appendLog(sid, LogDirection.SYS, "MODE", "Write Type -> ${next.description}")
+        }
     }
 
     fun cycleTrailerMode() {
@@ -638,11 +1017,13 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
 
     fun clearActiveConsole() {
         val sid = _uiState.value.activeSessionId
+        if (sid.isEmpty()) return
         updateSession(sid) { it.copy(consoleLog = emptyList(), txCount = 0, rxCount = 0, ntfCount = 0) }
     }
 
     fun bindConsoleChannel(txShort: String, rxShort: String) {
         val sid = _uiState.value.activeSessionId
+        if (sid.isEmpty()) return
         updateSession(sid) { s ->
             val services = s.services.map { svc ->
                 svc.copy(
@@ -656,9 +1037,9 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             }
             s.copy(boundTxChar = txShort, boundRxChar = rxShort, services = services)
         }
-        appendLog(sid, LogDirection.SYS, "BIND", "控制台通道已绑定: TX=$txShort ⇄ RX=$rxShort")
+        appendLog(sid, LogDirection.SYS, "BIND", tr(R.string.log_channel_bound, txShort, rxShort))
         _uiState.update { it.copy(debugViewMode = DebugViewMode.TERMINAL) }
-        showToast("已绑定控制台通道 TX:$txShort ⇄ RX:$rxShort")
+        showToast(tr(R.string.toast_channel_bound, txShort, rxShort))
     }
 
     fun sendCommand(
@@ -669,7 +1050,10 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
         targetCharOverride: String? = null
     ) {
         val state = _uiState.value
-        val session = state.activeSession ?: return
+        val session = state.activeSession ?: run {
+            showToast(tr(R.string.toast_no_active_session))
+            return
+        }
         val trailer = trailerOverride ?: state.trailerMode
         val raw = ChecksumEngine.parseHex(payloadHex)
         val full = ChecksumEngine.appendTrailer(raw, trailer)
@@ -681,7 +1065,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(isTxSending = true) }
         updateSession(session.sessionId) {
             it.copy(
-                lastStatusText = "⏳ 正在写入 $txChar ($label)…",
+                lastStatusText = tr(R.string.log_status_writing, txChar, label),
                 lastStatusRttMs = null,
                 lastStatusError = false
             )
@@ -692,9 +1076,17 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             viewModelScope.launch {
                 if (session.transport == DeviceTransport.CLASSIC) {
                     sppClient.write(full)
+                        .onFailure { err ->
+                            appendLog(session.sessionId, LogDirection.ERR, "SPP_TX", err.message ?: "SPP write failed")
+                        }
                 } else {
                     val ch = session.services.flatMap { it.characteristics }.firstOrNull { it.shortCode == txChar }
-                    if (ch != null) {
+                    if (ch == null) {
+                        val errMsg = tr(R.string.toast_no_tx_char)
+                        appendLog(session.sessionId, LogDirection.ERR, txChar, errMsg)
+                        showToast(errMsg)
+                    } else {
+                        pendingTxStartNs[session.sessionId] = System.nanoTime()
                         app.gattEngine.writeCharacteristic(
                             session.deviceAddress,
                             ch.serviceUuid,
@@ -715,12 +1107,12 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             if (simulateTimeout) {
                 appendLog(
                     session.sessionId, LogDirection.ERR, txChar,
-                    "TIMEOUT 500ms · 外设未回包 ($label，请检查 CRC 或特征值权限)",
+                    tr(R.string.log_status_timeout, label),
                     statusCode = 8, highlight = true
                 )
                 updateSession(session.sessionId) {
                     it.copy(
-                        lastStatusText = "✕ $txChar 无响应 (500ms 超时)",
+                        lastStatusText = tr(R.string.log_status_timeout_short, txChar),
                         lastStatusRttMs = null,
                         lastStatusError = true
                     )
@@ -755,6 +1147,7 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
         val session = _uiState.value.activeSession ?: return
         appendLog(session.sessionId, LogDirection.TX, charShort, "[READ] Request characteristic value")
         if (!session.isDemo) {
+            pendingTxStartNs[session.sessionId] = System.nanoTime()
             viewModelScope.launch {
                 app.gattEngine.readCharacteristic(session.deviceAddress, serviceUuid, charUuid)
             }
@@ -805,9 +1198,9 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                     delay(1000L)
                 }
             }
-            showToast("已开启 1Hz 定时循环发包")
+            showToast(tr(R.string.toast_loop_started))
         } else {
-            showToast("已停止循环发包")
+            showToast(tr(R.string.toast_loop_stopped))
         }
     }
 
@@ -815,12 +1208,16 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
         val session = _uiState.value.activeSession ?: return
         if (!session.isDemo) app.gattEngine.refreshCache(session.deviceAddress)
         appendLog(session.sessionId, LogDirection.SYS, "CACHE", "BluetoothGatt.refresh() executed -> cache cleared")
-        showToast("已调用 refresh() 清除 GATT 缓存")
+        showToast(tr(R.string.toast_cache_refreshed))
     }
 
     fun showErrorDiagnostic(statusCode: Int = 133) {
         val diag = BluetoothDictionaries.diagnoseGattStatus(statusCode)
-        appendLog(_uiState.value.activeSessionId, LogDirection.ERR, "GATT", "${diag.name} ($statusCode): ${diag.summaryZh}", statusCode = statusCode, highlight = true)
+        val summary = if (LanguageManager.isChineseActive(lctx())) diag.summaryZh else diag.summaryEn
+        val sid = _uiState.value.activeSessionId
+        if (sid.isNotEmpty()) {
+            appendLog(sid, LogDirection.ERR, "GATT", "${diag.name} ($statusCode): $summary", statusCode = statusCode, highlight = true)
+        }
         _uiState.update { it.copy(activeErrorDiagnostic = diag) }
     }
 
@@ -852,14 +1249,14 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
     }
     fun injectFaultSpike() {
         faultFramesRemaining = 42
-        showToast("⚡ 已注入过流尖峰故障 (OVER_CURR=1)")
+        showToast(tr(R.string.toast_fault_injected))
     }
     fun setScopeFullscreen(full: Boolean) { _uiState.update { it.copy(scope = it.scope.copy(isFullscreen = full)) } }
     fun setSchemaDialogVisible(visible: Boolean) { _uiState.update { it.copy(showSchemaDialog = visible) } }
     fun applyProtocolSchema(schema: ProtocolSchema) {
         _uiState.update { it.copy(scope = it.scope.copy(activeSchema = schema), showSchemaDialog = false) }
         app.store.saveSchemas(listOf(schema))
-        showToast("已加载协议 Schema：${schema.name}")
+        showToast(tr(R.string.toast_schema_loaded, schema.name))
     }
 
     // ==================== LAB TAB ====================
@@ -871,7 +1268,8 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             viewModelScope.launch { app.gattEngine.requestMtu(session.deviceAddress, mtu) }
         }
         if (session != null) updateSession(session.sessionId) { it.copy(mtu = mtu) }
-        recomputeBenchmark(mtu = mtu)
+        _uiState.update { it.copy(benchmark = it.benchmark.copy(mtu = mtu)) }
+        if (_uiState.value.isDemoMode) recomputeDemoBenchmark(mtu = mtu)
     }
 
     fun setBenchmarkPhy(phy: BlePhy) {
@@ -880,7 +1278,8 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             viewModelScope.launch { app.gattEngine.setPreferredPhy(session.deviceAddress, phy) }
         }
         if (session != null) updateSession(session.sessionId) { it.copy(txPhy = phy, rxPhy = phy) }
-        recomputeBenchmark(phy = phy)
+        _uiState.update { it.copy(benchmark = it.benchmark.copy(phy = phy)) }
+        if (_uiState.value.isDemoMode) recomputeDemoBenchmark(phy = phy)
     }
 
     fun setBenchmarkPriority(priority: ConnectionPriorityMode) {
@@ -889,10 +1288,11 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             app.gattEngine.requestConnectionPriority(session.deviceAddress, priority)
         }
         if (session != null) updateSession(session.sessionId) { it.copy(priority = priority) }
-        recomputeBenchmark(priority = priority)
+        _uiState.update { it.copy(benchmark = it.benchmark.copy(priority = priority)) }
+        if (_uiState.value.isDemoMode) recomputeDemoBenchmark(priority = priority)
     }
 
-    private fun recomputeBenchmark(
+    private fun recomputeDemoBenchmark(
         mtu: Int = _uiState.value.benchmark.mtu,
         phy: BlePhy = _uiState.value.benchmark.phy,
         priority: ConnectionPriorityMode = _uiState.value.benchmark.priority
@@ -938,6 +1338,59 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
 
     fun runBenchmarkTest() {
         if (_uiState.value.benchmark.isRunning) return
+        val session = _uiState.value.activeSession
+        if (!_uiState.value.isDemoMode) {
+            if (session == null || !session.isConnected) {
+                showToast(tr(R.string.toast_connect_device_first))
+                return
+            }
+            // Real 3-second measurement window against incoming Notify/SPP packets
+            viewModelScope.launch {
+                benchmarkPackets = 0
+                benchmarkBytes = 0L
+                benchmarkLastNs = 0L
+                synchronized(benchmarkDeltasMs) { benchmarkDeltasMs.clear() }
+                benchmarkCaptureActive = true
+                _uiState.update { it.copy(benchmark = it.benchmark.copy(isRunning = true, progress = 0f)) }
+
+                val totalMs = 3000L
+                val steps = 30
+                for (step in 1..steps) {
+                    delay(totalMs / steps)
+                    _uiState.update { it.copy(benchmark = it.benchmark.copy(progress = step.toFloat() / steps)) }
+                }
+                benchmarkCaptureActive = false
+
+                val deltas = synchronized(benchmarkDeltasMs) { benchmarkDeltasMs.toList() }
+                val avgInterval = if (deltas.isNotEmpty()) deltas.average().toFloat() else 0f
+                val bins = FloatArray(12)
+                deltas.forEach { d ->
+                    val idx = ((d / 5f).toInt()).coerceIn(0, 11)
+                    bins[idx] += 1f
+                }
+                val rxKBs = (benchmarkBytes / 1024f) / (totalMs / 1000f)
+                val pps = (benchmarkPackets / (totalMs / 1000f)).toInt()
+                _uiState.update {
+                    it.copy(
+                        benchmark = it.benchmark.copy(
+                            isRunning = false,
+                            progress = 1f,
+                            rxThroughputKBs = rxKBs,
+                            txThroughputKBs = 0f,
+                            packetsPerSecond = pps,
+                            totalPackets = benchmarkPackets,
+                            lostPackets = 0,
+                            estimatedConnIntervalMs = avgInterval,
+                            jitterHistogramBins = bins.toList()
+                        )
+                    )
+                }
+                showToast(tr(R.string.toast_bench_done, rxKBs, 0f))
+            }
+            return
+        }
+
+        // Demo simulation mode
         viewModelScope.launch {
             _uiState.update { it.copy(benchmark = it.benchmark.copy(isRunning = true, progress = 0f)) }
             for (step in 1..20) {
@@ -967,12 +1420,101 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                     )
                 )
             }
-            showToast("压测完成：%.1f KB/s · 丢包 %.2f%%".format(b.rxThroughputKBs, b.lossPercent))
+            showToast(tr(R.string.toast_bench_done, b.rxThroughputKBs, b.lossPercent))
         }
     }
 
     fun runMacroRegression() {
         if (_uiState.value.isMacroRunning) return
+        if (!_uiState.value.isDemoMode) {
+            val session = _uiState.value.activeSession
+            if (session == null || !session.isConnected) {
+                showToast(tr(R.string.toast_connect_device_first))
+                return
+            }
+            viewModelScope.launch {
+                val baseSteps = listOf(
+                    MacroStep(1, MacroStepType.CONNECT, "Verify Connection", session.deviceAddress),
+                    MacroStep(2, MacroStepType.NEGOTIATE_LINK, "Request MTU 247", "BluetoothGatt.requestMtu(247)"),
+                    MacroStep(3, MacroStepType.NEGOTIATE_LINK, "Set PHY LE 2M", "setPreferredPhy(PHY_LE_2M)"),
+                    MacroStep(4, MacroStepType.ASSERT, "Check GATT Services", "Verify discovered services"),
+                    MacroStep(5, MacroStepType.ENABLE_NOTIFY, "Enable Notify", "Bind RX: ${session.boundRxChar}"),
+                    MacroStep(6, MacroStepType.WRITE, "Write Test Frame", "Bind TX: ${session.boundTxChar}")
+                )
+                _uiState.update {
+                    it.copy(
+                        isMacroRunning = true,
+                        macroProject = MacroProject(name = "live_gatt_check", targetFilter = session.deviceAddress, steps = baseSteps)
+                    )
+                }
+                var passCount = 0
+                suspend fun executeStep(idx: Int, block: suspend () -> Pair<Boolean, String>) {
+                    val t0 = System.currentTimeMillis()
+                    _uiState.update { st ->
+                        st.copy(
+                            macroProject = st.macroProject.copy(
+                                steps = st.macroProject.steps.mapIndexed { i, step ->
+                                    if (i == idx) step.copy(status = MacroStepStatus.RUNNING) else step
+                                }
+                            )
+                        )
+                    }
+                    val (ok, ev) = runCatching { block() }.getOrElse { false to (it.message ?: "error") }
+                    if (ok) passCount++
+                    val elapsed = System.currentTimeMillis() - t0
+                    _uiState.update { st ->
+                        st.copy(
+                            macroProject = st.macroProject.copy(
+                                steps = st.macroProject.steps.mapIndexed { i, step ->
+                                    if (i == idx) step.copy(
+                                        status = if (ok) MacroStepStatus.PASS else MacroStepStatus.FAIL,
+                                        elapsedMs = elapsed,
+                                        evidence = ev
+                                    ) else step
+                                }
+                            )
+                        )
+                    }
+                }
+
+                executeStep(0) { session.isConnected to "STATE_CONNECTED (${session.deviceName})" }
+                executeStep(1) {
+                    val code = if (session.transport == DeviceTransport.BLE) app.gattEngine.requestMtu(session.deviceAddress, 247) else -1
+                    (code == 0) to "status=$code"
+                }
+                executeStep(2) {
+                    val code = if (session.transport == DeviceTransport.BLE) app.gattEngine.setPreferredPhy(session.deviceAddress, BlePhy.PHY_2M) else -1
+                    (code == 0) to "status=$code"
+                }
+                executeStep(3) {
+                    val count = session.services.size
+                    (count > 0 || session.transport == DeviceTransport.CLASSIC) to "$count services"
+                }
+                executeStep(4) {
+                    val rxCh = session.services.flatMap { it.characteristics }.firstOrNull { it.shortCode == session.boundRxChar }
+                    if (rxCh == null) false to "No RX characteristic"
+                    else {
+                        val code = app.gattEngine.setNotify(session.deviceAddress, rxCh.serviceUuid, rxCh.uuid, true)
+                        (code == 0) to "status=$code (${rxCh.shortCode})"
+                    }
+                }
+                executeStep(5) {
+                    val txCh = session.services.flatMap { it.characteristics }.firstOrNull { it.shortCode == session.boundTxChar }
+                    val payload = ChecksumEngine.parseHex("AA 55 00")
+                    if (txCh == null) false to "No writable TX characteristic"
+                    else {
+                        val code = app.gattEngine.writeCharacteristic(session.deviceAddress, txCh.serviceUuid, txCh.uuid, payload, true)
+                        (code == 0) to "status=$code (${txCh.shortCode})"
+                    }
+                }
+
+                _uiState.update { it.copy(isMacroRunning = false) }
+                showToast(tr(R.string.toast_macro_done, passCount, baseSteps.size))
+            }
+            return
+        }
+
+        // Demo preview macro
         viewModelScope.launch {
             _uiState.update { st ->
                 st.copy(
@@ -1005,25 +1547,35 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
                 }
             }
             _uiState.update { it.copy(isMacroRunning = false) }
-            showToast("BLE Macro $count/$count 全部 PASS")
+            showToast(tr(R.string.toast_macro_done, count, count))
         }
     }
 
     fun toggleVirtualServer() {
         val next = !_uiState.value.serverAdvertising
         if (next) {
-            app.gattServerSimulator.start(_uiState.value.serverTemplate)
+            val started = app.gattServerSimulator.start(_uiState.value.serverTemplate)
+            if (started) {
+                _uiState.update { it.copy(serverAdvertising = true) }
+                startServerPushLoop()
+                showToast(tr(R.string.toast_server_started, _uiState.value.serverTemplate.title))
+            } else {
+                _uiState.update { it.copy(serverAdvertising = false) }
+            }
         } else {
+            serverPushJob?.cancel()
+            serverPushJob = null
             app.gattServerSimulator.stop()
+            _uiState.update { it.copy(serverAdvertising = false) }
+            showToast(tr(R.string.toast_server_stopped))
         }
-        _uiState.update { it.copy(serverAdvertising = next) }
-        showToast(if (next) "已开启虚拟外设广播 (${_uiState.value.serverTemplate.title})" else "已停止虚拟外设广播")
     }
 
     fun selectServerTemplate(template: VirtualPeripheralTemplate) {
         _uiState.update { it.copy(serverTemplate = template) }
         if (_uiState.value.serverAdvertising) {
-            app.gattServerSimulator.start(template)
+            val ok = app.gattServerSimulator.start(template)
+            if (ok) startServerPushLoop()
         }
     }
 
@@ -1033,10 +1585,15 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
 
     fun runAiReverseAnalysis() {
         val frames = capturedFrames.toList()
-        val heatmap = AiProtocolAnalyzer.buildHeatmap(frames)
-        val result = AiProtocolAnalyzer.analyze(frames)
+        if (frames.isEmpty()) {
+            showToast(tr(R.string.toast_ai_no_frames))
+            return
+        }
+        val isZh = LanguageManager.isChineseActive(lctx())
+        val heatmap = AiProtocolAnalyzer.buildHeatmap(frames, isChinese = isZh)
+        val result = AiProtocolAnalyzer.analyze(frames, isChinese = isZh)
         _uiState.update { it.copy(aiHeatmap = heatmap, aiInference = result) }
-        showToast("AI 协议逆向完成：匹配 ${result.detectedHeader} + ${result.detectedChecksum}")
+        showToast(tr(R.string.toast_ai_done, result.detectedHeader, result.detectedChecksum))
     }
 
     fun importAiSchemaToScope() {

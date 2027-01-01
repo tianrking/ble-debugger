@@ -159,6 +159,51 @@
     <string name="toast_copied_prompt">BYOK analysis prompt copied</string>
     <string name="toast_generated_file">Exported %1$s</string>
     <string name="toast_btsnoop_hint">Settings → Developer Options → Enable Bluetooth HCI snoop log</string>
-    <string name="toast_ble_perm_denied">Bluetooth permission denied — staying in Sandbox Demo mode</string>
+    <string name="toast_ble_perm_denied">Bluetooth permission denied — grant permission to scan real BLE devices</string>
     <string name="toast_lang_updated">Language switched to %1$s</string>
+    <string name="toast_live_scan_started">Live BLE 5.0 + Classic scan started</string>
+    <string name="toast_bt_unavailable">Bluetooth is off or unavailable — staying in Live mode</string>
+    <string name="toast_demo_mode_enabled">Switched to Sandbox Demo mode</string>
+    <string name="toast_cmd_added">Quick command added: %1$s</string>
+    <string name="toast_pin_limit">Pin up to 4 devices at once — unpin one first</string>
+    <string name="toast_pin_added">Pinned to RSSI slot %1$d/4: %2$s</string>
+    <string name="toast_session_switched">Switched to session %1$s</string>
+    <string name="toast_connecting_device">Connecting to %1$s…</string>
+    <string name="toast_disconnected_device">Disconnected %1$s</string>
+    <string name="toast_channel_bound">Bound console TX:%1$s ⇄ RX:%2$s</string>
+    <string name="toast_no_tx_char">No writable TX characteristic bound — pick one in GATT Tree</string>
+    <string name="toast_loop_started">Started 1 Hz periodic TX loop</string>
+    <string name="toast_loop_stopped">Stopped periodic TX loop</string>
+    <string name="toast_cache_refreshed">Invoked BluetoothGatt.refresh() to clear cache</string>
+    <string name="toast_fault_injected">⚡ Injected over-current spike (OVER_CURR=1)</string>
+    <string name="toast_schema_loaded">Loaded protocol schema: %1$s</string>
+    <string name="toast_bench_done">Benchmark done: %1$.1f KB/s · loss %2$.2f%%</string>
+    <string name="toast_macro_done">BLE Macro finished: %1$d/%2$d passed</string>
+    <string name="toast_server_started">Virtual peripheral advertising (%1$s)</string>
+    <string name="toast_server_stopped">Virtual peripheral stopped</string>
+    <string name="toast_ai_done">AI reverse complete: %1$s + %2$s</string>
+    <string name="toast_ai_no_frames">No captured frames yet — connect a device with Notify/RX first</string>
+    <string name="toast_connect_device_first">Connect a live device first</string>
+    <string name="toast_spp_failed">Classic SPP connect failed: %1$s</string>
+    <string name="toast_no_active_session">No active session connected</string>
+
+    <!-- Logs & Status -->
+    <string name="log_gatt_connected">Connected and discovered %1$d services</string>
+    <string name="log_gatt_disconnected">Disconnected (status=%1$d)</string>
+    <string name="log_mtu_negotiated">MTU negotiated: %1$d bytes</string>
+    <string name="log_conn_establishing">Connecting to %1$s (%2$s)</string>
+    <string name="log_channel_bound">Console bound: TX=%1$s ⇄ RX=%2$s</string>
+    <string name="log_status_writing">⏳ Writing %1$s (%2$s)…</string>
+    <string name="log_status_timeout">TIMEOUT 500ms · No response (%1$s)</string>
+    <string name="log_status_timeout_short">✕ %1$s no response (500ms timeout)</string>
+    <string name="log_spp_connected">Classic SPP RFCOMM connected</string>
+
+    <!-- Empty States & Actions -->
+    <string name="debug_empty_title">No Device Connected</string>
+    <string name="debug_empty_subtitle">Scan and connect a BLE 5.0 or Classic BT peripheral to inspect GATT services and stream live TX/RX logs.</string>
+    <string name="debug_go_scanner">Open Scanner</string>
+    <string name="scope_empty_hint">Waiting for live telemetry frames… Connect a device or bind a Notify/SPP stream.</string>
+    <string name="lab_ai_empty_hint">No captured frames yet. Stream Notify/SPP packets to build the byte-variance heatmap.</string>
+    <string name="cd_disconnect">Disconnect</string>
+    <string name="scan_empty_live_idle">Bluetooth scan paused. Tap Scan or enable Bluetooth to discover nearby devices.</string>
 </resources>

@@ -140,7 +140,9 @@ object BluetoothDictionaries {
             summaryZh = "操作成功",
             summaryEn = "Operation succeeded",
             causes = emptyList(),
-            recommendedAction = "无需处理"
+            causesEn = emptyList(),
+            recommendedAction = "无需处理",
+            recommendedActionEn = "No action needed."
         )
         8 -> GattErrorDiagnostic(
             code = 8,
@@ -151,7 +153,12 @@ object BluetoothDictionaries {
                 "外设断电、重启、复位或超出蓝牙通信距离。",
                 "高密度发包或固件阻塞导致未能及时回复 LL Ping。"
             ),
-            recommendedAction = "检查外设供电与距离，或将 PHY 切换为 Coded S8 拉距测试。"
+            causesEn = listOf(
+                "The peripheral powered off, reset, or moved out of RF range.",
+                "Heavy traffic or firmware stalls prevented timely LL Ping responses."
+            ),
+            recommendedAction = "检查外设供电与距离，或将 PHY 切换为 Coded S8 拉距测试。",
+            recommendedActionEn = "Check peripheral power and range, or switch PHY to Coded S8 for long-range testing."
         )
         19 -> GattErrorDiagnostic(
             code = 19,
@@ -162,7 +169,12 @@ object BluetoothDictionaries {
                 "外设固件鉴权超时、配对拒绝或主动调用 disconnect()。",
                 "电池供电外设触发低功耗休眠。"
             ),
-            recommendedAction = "查看串口固件日志，确认是否触发了安全配对或超时断开逻辑。"
+            causesEn = listOf(
+                "Peripheral auth timeout, pairing rejection, or explicit disconnect() call.",
+                "Battery-powered peripheral entered low-power sleep."
+            ),
+            recommendedAction = "查看串口固件日志，确认是否触发了安全配对或超时断开逻辑。",
+            recommendedActionEn = "Inspect peripheral UART logs for pairing failures or inactivity timeouts."
         )
         22 -> GattErrorDiagnostic(
             code = 22,
@@ -173,7 +185,12 @@ object BluetoothDictionaries {
                 "应用层或系统蓝牙设置主动发起断开。",
                 "Bond 密钥不匹配导致 Android 栈终止链路。"
             ),
-            recommendedAction = "若已配对，请在系统蓝牙设置中取消配对后重新连接。"
+            causesEn = listOf(
+                "App or system Bluetooth settings initiated disconnection.",
+                "Mismatched bond keys caused the Android stack to terminate the link."
+            ),
+            recommendedAction = "若已配对，请在系统蓝牙设置中取消配对后重新连接。",
+            recommendedActionEn = "If bonded, forget the device in system Bluetooth settings and reconnect."
         )
         62 -> GattErrorDiagnostic(
             code = 62,
@@ -184,19 +201,30 @@ object BluetoothDictionaries {
                 "广播包刚好切换或外设正在连接其他主机。",
                 "2.4GHz Wi-Fi 强干扰环境下偶发丢包。"
             ),
-            recommendedAction = "退避 300ms 后重试连接。"
+            causesEn = listOf(
+                "Advertising interval switched or the peripheral connected to another central.",
+                "Packet loss caused by heavy 2.4 GHz Wi-Fi interference."
+            ),
+            recommendedAction = "退避 300ms 后重试连接。",
+            recommendedActionEn = "Back off 300 ms and retry connecting."
         )
         133 -> GattErrorDiagnostic(
             code = 133,
             name = "GATT_ERROR",
             summaryZh = "Android 蓝牙协议栈通用错误 (0x85)",
-            summaryEn = "Generic Android BLE stack failure",
+            summaryEn = "Generic Android BLE stack failure (0x85)",
             causes = listOf(
                 "外设达到最大连接数上限，或旧连接句柄未 close() 释放。",
                 "固件增删了 Service / Characteristic 后 Android GATT 缓存脏数据冲突。",
                 "并发发起多个 GATT 操作（BLE Debugger 串行状态机已隔离此风险）。"
             ),
-            recommendedAction = "点击一键清除 GATT 缓存 (refresh())，重启外设广播后以 autoConnect=false 重连。"
+            causesEn = listOf(
+                "Peripheral reached its max connection limit or a previous handle was not closed.",
+                "Stale Android GATT cache conflicted after firmware added/removed services.",
+                "Concurrent GATT operations (already mitigated by BLE Debugger's serial queue)."
+            ),
+            recommendedAction = "点击一键清除 GATT 缓存 (refresh())，重启外设广播后以 autoConnect=false 重连。",
+            recommendedActionEn = "Tap Refresh Cache (refresh()), restart peripheral advertising, and reconnect with autoConnect=false."
         )
         137 -> GattErrorDiagnostic(
             code = 137,
@@ -206,7 +234,11 @@ object BluetoothDictionaries {
             causes = listOf(
                 "目标特征值设置了 ENC_MITM / AUTHEN 权限，当前链路未加密。"
             ),
-            recommendedAction = "先完成 Bond 配对或核对固件 characteristic 安全属性。"
+            causesEn = listOf(
+                "The target characteristic requires ENC_MITM/AUTHEN, but the link is unencrypted."
+            ),
+            recommendedAction = "先完成 Bond 配对或核对固件 characteristic 安全属性。",
+            recommendedActionEn = "Complete pairing/bonding first or verify the characteristic security permissions in firmware."
         )
         257 -> GattErrorDiagnostic(
             code = 257,
@@ -214,7 +246,9 @@ object BluetoothDictionaries {
             summaryZh = "底层 GATT 栈未知错误",
             summaryEn = "Internal GATT stack failure",
             causes = listOf("Android BluetoothManager 服务异常或未完成上一条回调。"),
-            recommendedAction = "关闭并重新开启手机蓝牙，或清理 GATT 缓存重试。"
+            causesEn = listOf("Android BluetoothManager service fault or pending callback."),
+            recommendedAction = "关闭并重新开启手机蓝牙，或清理 GATT 缓存重试。",
+            recommendedActionEn = "Toggle phone Bluetooth off/on or clear the GATT cache and retry."
         )
         else -> GattErrorDiagnostic(
             code = status,
@@ -222,7 +256,9 @@ object BluetoothDictionaries {
             summaryZh = "GATT/HCI 返回状态码 $status",
             summaryEn = "HCI/GATT error code $status",
             causes = listOf("请结合 Wireshark .pcapng 或系统 btsnoop_hci.log 核查具体 ATT/HCI 响应。"),
-            recommendedAction = "尝试清除 GATT 缓存并重新建立连接。"
+            causesEn = listOf("Inspect Wireshark .pcapng or system btsnoop_hci.log for the exact ATT/HCI response."),
+            recommendedAction = "尝试清除 GATT 缓存并重新建立连接。",
+            recommendedActionEn = "Try clearing the GATT cache and reconnecting."
         )
     }
 }

@@ -159,6 +159,51 @@
     <string name="toast_copied_prompt">已复制 BYOK 分析 Prompt</string>
     <string name="toast_generated_file">已导出 %1$s</string>
     <string name="toast_btsnoop_hint">系统设置 → 开发者选项 → 开启蓝牙 HCI 监听日志</string>
-    <string name="toast_ble_perm_denied">未授予蓝牙权限，继续使用零硬件沙盒模式</string>
+    <string name="toast_ble_perm_denied">未授予蓝牙权限，请授权后扫描真实蓝牙设备</string>
     <string name="toast_lang_updated">已切换语言为 %1$s</string>
+    <string name="toast_live_scan_started">已启动真实 BLE 5.0 扩展 + 经典蓝牙扫描</string>
+    <string name="toast_bt_unavailable">蓝牙未开启或不可用，当前保持在实机模式</string>
+    <string name="toast_demo_mode_enabled">已切换到零硬件沙盒演示模式</string>
+    <string name="toast_cmd_added">已添加快捷指令：%1$s</string>
+    <string name="toast_pin_limit">最多同时追踪 4 台设备的 RSSI 曲线，请先取消 1 台</string>
+    <string name="toast_pin_added">已固定到 RSSI 雷达槽位 %1$d/4：%2$s</string>
+    <string name="toast_session_switched">已切换到 %1$s 会话</string>
+    <string name="toast_connecting_device">正在连接 %1$s…</string>
+    <string name="toast_disconnected_device">已断开 %1$s</string>
+    <string name="toast_channel_bound">已绑定控制台通道 TX:%1$s ⇄ RX:%2$s</string>
+    <string name="toast_no_tx_char">未绑定可写 TX 特征值，请先在 GATT 服务树中绑定</string>
+    <string name="toast_loop_started">已开启 1Hz 定时循环发包</string>
+    <string name="toast_loop_stopped">已停止循环发包</string>
+    <string name="toast_cache_refreshed">已调用 refresh() 清除 GATT 缓存</string>
+    <string name="toast_fault_injected">⚡ 已注入过流尖峰故障 (OVER_CURR=1)</string>
+    <string name="toast_schema_loaded">已加载协议 Schema：%1$s</string>
+    <string name="toast_bench_done">压测完成：%1$.1f KB/s · 丢包 %2$.2f%%</string>
+    <string name="toast_macro_done">BLE Macro 完成：%1$d/%2$d 项通过</string>
+    <string name="toast_server_started">已开启虚拟外设广播 (%1$s)</string>
+    <string name="toast_server_stopped">已停止虚拟外设广播</string>
+    <string name="toast_ai_done">AI 协议逆向完成：匹配 %1$s + %2$s</string>
+    <string name="toast_ai_no_frames">尚无抓包帧，请先连接设备并开启 Notify/RX</string>
+    <string name="toast_connect_device_first">请先连接一台真实蓝牙设备</string>
+    <string name="toast_spp_failed">经典蓝牙 SPP 连接失败：%1$s</string>
+    <string name="toast_no_active_session">当前没有已连接的会话</string>
+
+    <!-- Logs & Status -->
+    <string name="log_gatt_connected">已连接并发现 %1$d 个服务</string>
+    <string name="log_gatt_disconnected">连接已断开 (status=%1$d)</string>
+    <string name="log_mtu_negotiated">MTU 协商成功：%1$d bytes</string>
+    <string name="log_conn_establishing">正在建立连接 -> %1$s (%2$s)</string>
+    <string name="log_channel_bound">控制台通道已绑定：TX=%1$s ⇄ RX=%2$s</string>
+    <string name="log_status_writing">⏳ 正在写入 %1$s (%2$s)…</string>
+    <string name="log_status_timeout">TIMEOUT 500ms · 外设未回包 (%1$s)</string>
+    <string name="log_status_timeout_short">✕ %1$s 无响应 (500ms 超时)</string>
+    <string name="log_spp_connected">Classic SPP RFCOMM 已连接</string>
+
+    <!-- Empty States & Actions -->
+    <string name="debug_empty_title">尚未连接设备</string>
+    <string name="debug_empty_subtitle">前往扫描雷达连接一台 BLE 5.0 或经典蓝牙外设，即可浏览 GATT 服务树并实时收发日志。</string>
+    <string name="debug_go_scanner">前往扫描雷达</string>
+    <string name="scope_empty_hint">等待实时遥测帧… 请连接设备并开启 Notify 或 SPP 数据流。</string>
+    <string name="lab_ai_empty_hint">尚无抓包帧。开启 Notify/SPP 数据流后将自动生成字节变化热力图。</string>
+    <string name="cd_disconnect">断开连接</string>
+    <string name="scan_empty_live_idle">扫描已暂停。点击右上角「扫描」或开启蓝牙以发现周边真实设备。</string>
 </resources>

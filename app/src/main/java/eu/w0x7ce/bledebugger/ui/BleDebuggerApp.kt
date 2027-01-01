@@ -192,8 +192,9 @@ fun BleDebuggerApp(
                 selected = state.appLanguage,
                 onSelect = { lang ->
                     viewModel.setAppLanguage(lang)
-                    val label = localizedContext.getString(lang.labelRes)
-                    viewModel.showToast(localizedContext.getString(R.string.toast_lang_updated, label))
+                    val newCtx = LanguageManager.wrapContext(baseContext, lang).first
+                    val label = newCtx.getString(lang.labelRes)
+                    viewModel.showToast(newCtx.getString(R.string.toast_lang_updated, label))
                 },
                 onDismiss = { viewModel.setLanguageDialogVisible(false) }
             )

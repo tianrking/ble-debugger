@@ -64,14 +64,14 @@ enum class ConsoleFilter(val label: String) {
 }
 
 enum class ScanSortMode(val label: String) {
-    RSSI("信号强度"),
-    PINNED_FIRST("固定优先"),
-    RECENT("最近活跃")
+    RSSI("RSSI"),
+    PINNED_FIRST("Pinned"),
+    RECENT("Recent")
 }
 
 enum class RadarViewMode(val label: String) {
-    CURVE("趋势曲线"),
-    SONAR("寻物雷达")
+    CURVE("Curve"),
+    SONAR("Sonar")
 }
 
 enum class PayloadFormat(val label: String) {
@@ -259,7 +259,7 @@ data class ConnectedSession(
     val lastTxNs: Long = 0L,
     val lastRxNs: Long = 0L,
     val lastNtfNs: Long = 0L,
-    val lastStatusText: String = "准备就绪 — 串行 GATT 状态机在线",
+    val lastStatusText: String = "",
     val lastStatusRttMs: Float? = null,
     val lastStatusError: Boolean = false
 )
@@ -330,9 +330,9 @@ data class ChannelStats(
 )
 
 enum class TriggerEdge(val label: String) {
-    AUTO("自由滚动"),
-    RISING("↗ 上升沿"),
-    FALLING("↘ 下降沿")
+    AUTO("Auto Roll"),
+    RISING("↗ Rising"),
+    FALLING("↘ Falling")
 }
 
 data class BenchmarkMetrics(
@@ -398,10 +398,10 @@ data class MacroProject(
 )
 
 enum class VirtualPeripheralTemplate(val title: String, val subtitle: String, val serviceUuid: String) {
-    FOC_MOTOR("FOC 电机遥测", "多通道二进制 waveforms", "0000FF10-0000-1000-8000-00805F9B34FB"),
-    NORDIC_UART("Nordic UART", "虚拟透传串口 (NUS)", "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"),
-    HEART_RATE("Heart Rate", "0x180D 标准心率带", "0000180D-0000-1000-8000-00805F9B34FB"),
-    BATTERY_INFO("Battery & Info", "0x180F 标准电量外设", "0000180F-0000-1000-8000-00805F9B34FB")
+    FOC_MOTOR("FOC Motor", "Multi-ch binary stream", "0000FF10-0000-1000-8000-00805F9B34FB"),
+    NORDIC_UART("Nordic UART", "Virtual serial (NUS)", "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"),
+    HEART_RATE("Heart Rate", "0x180D HR monitor", "0000180D-0000-1000-8000-00805F9B34FB"),
+    BATTERY_INFO("Battery & Info", "0x180F standard", "0000180F-0000-1000-8000-00805F9B34FB")
 }
 
 data class ByteHeatmapCell(
@@ -428,7 +428,9 @@ data class GattErrorDiagnostic(
     val summaryZh: String,
     val summaryEn: String,
     val causes: List<String>,
-    val recommendedAction: String
+    val causesEn: List<String> = emptyList(),
+    val recommendedAction: String,
+    val recommendedActionEn: String = ""
 )
 
 object ProProductIds {

@@ -88,7 +88,7 @@ class SerialGattEngine(
                         is GattOp.SetPhy -> op.gatt.device.address
                         is GattOp.ReadRssi -> op.gatt.device.address
                     }
-                    _events.tryEmit(GattEvent.Error(addr, -1, "GATT 操作超时 (5000ms)，队列已自动回收"))
+                    _events.tryEmit(GattEvent.Error(addr, -1, "GATT operation timeout (5000ms); queue recovered"))
                 }
                 activeOp = null
             }
@@ -103,6 +103,17 @@ class SerialGattEngine(
 
     fun disconnect(address: String) {
         gattMap.remove(address)?.let {
+            runCatching {
+                it.disconnect()
+                it.close()
+            }
+        }
+    }
+
+    fun disconnectAll() {
+        val handles = gattMap.values.toList()
+        gattMap.clear()
+        handles.forEach {
             runCatching {
                 it.disconnect()
                 it.close()
@@ -217,8 +228,15 @@ class SerialGattEngine(
             is GattOp.SetNotify -> {
                 op.gatt.setCharacteristicNotification(op.char, op.enable)
                 val cccd = op.char.getDescriptor(CCCD_UUID) ?: return true
-                val bytes = if (op.enable) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                else BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+                val supportsNotify = (op.char.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0
+                val supportsIndicate = (op.char.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
+                val bytes = if (!op.enable) {
+                    BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+                } else if (!supportsNotify && supportsIndicate) {
+                    BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+                } else {
+                    BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     op.gatt.writeDescriptor(cccd, bytes) == BluetoothGatt.GATT_SUCCESS
                 } else {
@@ -242,7 +260,7 @@ class SerialGattEngine(
             val addr = gatt.device.address
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 val diag = BluetoothDictionaries.diagnoseGattStatus(status)
-                _events.tryEmit(GattEvent.Error(addr, status, "${diag.name}: ${diag.summaryZh}"))
+                _events.tryEmit(GattEvent.Error(addr, status, "${diag.name}: ${diag.summaryEn}"))
                 _events.tryEmit(GattEvent.Disconnected(addr, status))
                 return
             }
@@ -255,7 +273,7 @@ class SerialGattEngine(
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             val addr = gatt.device.address
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                _events.tryEmit(GattEvent.Error(addr, status, "服务发现失败 (status=$status)"))
+                _events.tryEmit(GattEvent.Error(addr, status, "Service discovery failed (status=$status)"))
                 return
             }
             val services = gatt.services.map { svc ->
@@ -300,6 +318,18 @@ class SerialGattEngine(
             completeIf<GattOp.ReadChar>(status)
         }
 
+        @Deprecated("Deprecated in API 33")
+        @Suppress("DEPRECATION")
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int
+        ) {
+            val value = characteristic.value?.copyOf() ?: ByteArray(0)
+            _events.tryEmit(GattEvent.CharacteristicRead(gatt.device.address, characteristic.uuid.toString().uppercase(), value, status))
+            completeIf<GattOp.ReadChar>(status)
+        }
+
         override fun onCharacteristicWrite(
             gatt: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,
@@ -318,6 +348,23 @@ class SerialGattEngine(
             characteristic: BluetoothGattCharacteristic,
             value: ByteArray
         ) {
+            _events.tryEmit(
+                GattEvent.CharacteristicNotify(
+                    gatt.device.address,
+                    characteristic.uuid.toString().uppercase(),
+                    value,
+                    System.nanoTime()
+                )
+            )
+        }
+
+        @Deprecated("Deprecated in API 33")
+        @Suppress("DEPRECATION")
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic
+        ) {
+            val value = characteristic.value?.copyOf() ?: ByteArray(0)
             _events.tryEmit(
                 GattEvent.CharacteristicNotify(
                     gatt.device.address,
