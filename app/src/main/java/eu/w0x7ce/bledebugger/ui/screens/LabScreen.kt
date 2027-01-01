@@ -49,7 +49,6 @@ import eu.w0x7ce.bledebugger.core.export.CaptureExporter
 import eu.w0x7ce.bledebugger.core.model.BlePhy
 import eu.w0x7ce.bledebugger.core.model.ConnectionPriorityMode
 import eu.w0x7ce.bledebugger.core.model.MacroStepStatus
-import eu.w0x7ce.bledebugger.core.model.ProProductIds
 import eu.w0x7ce.bledebugger.core.model.VirtualPeripheralTemplate
 import eu.w0x7ce.bledebugger.ui.BleDebuggerUiState
 import eu.w0x7ce.bledebugger.ui.BleDebuggerViewModel
@@ -97,7 +96,6 @@ fun LabScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                 ) {
                     Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.cd_settings), tint = LabColors.TextSecondary, modifier = Modifier.size(15.dp))
                 }
-                LabBadge("PRO", LabColors.SysAmber)
             }
         }
 
@@ -551,20 +549,5 @@ private fun AiReversePanel(state: BleDebuggerUiState, viewModel: BleDebuggerView
             modifier = Modifier.weight(1f),
             colors = ButtonDefaults.buttonColors(containerColor = LabColors.Card, contentColor = LabColors.TextMuted)
         ) { Text(stringResource(R.string.lab_btsnoop_guide), fontSize = 11.sp) }
-    }
-
-    PrecisionCard(borderColor = LabColors.SysAmber.copy(alpha = 0.25f), backgroundColor = LabColors.NavBackground) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Text("BLE Debugger Pro", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LabColors.SysAmber)
-                Text(stringResource(R.string.lab_pro_tagline), fontSize = 10.sp, color = LabColors.TextMuted)
-            }
-            LabBadge("Lifetime / Yearly", LabColors.SysAmber)
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "${ProProductIds.LIFETIME}  ·  ${ProProductIds.YEARLY}",
-            style = MonoStyle.copy(fontSize = 8.5.sp, color = LabColors.TextDim)
-        )
     }
 }

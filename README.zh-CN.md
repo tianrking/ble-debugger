@@ -208,6 +208,8 @@ ble-debugger/
 
 ## 权限与隐私声明
 
+完整中英双语隐私政策见 [隐私政策 (`PRIVACY.md`)](PRIVACY.md)，Google Play 上架物料见 [`docs/play_store/PLAY_LISTING.md`](docs/play_store/PLAY_LISTING.md)。
+
 - **Android 12+（API 31+）**：`BLUETOOTH_SCAN` 声明 `android:usesPermissionFlags="neverForLocation"`，**免定位权限即可完整扫描 BLE 5.0 广播**。
 - **Android 8.0–11（API 26–30）**：按需申请 `ACCESS_FINE_LOCATION`（`maxSdkVersion="30"`）。
 - **100% 本地离线**：零广告 SDK、零埋点追踪、零强制登录，所有抓包与指令仅保存在用户设备本地。

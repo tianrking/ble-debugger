@@ -208,6 +208,8 @@ ble-debugger/
 
 ## Permissions & Privacy
 
+See the full bilingual [Privacy Policy (`PRIVACY.md`)](PRIVACY.md) and [Google Play Listing Kit (`docs/play_store/PLAY_LISTING.md`)](docs/play_store/PLAY_LISTING.md).
+
 - **Android 12+ (API 31+)**: `BLUETOOTH_SCAN` uses `android:usesPermissionFlags="neverForLocation"` — full BLE 5.0 scanning **without requesting Location permission**.
 - **Android 8.0–11 (API 26–30)**: `ACCESS_FINE_LOCATION` scoped with `android:maxSdkVersion="30"`.
 - **100% Offline**: zero ad SDKs, zero analytics/telemetry, zero mandatory accounts. All captures, schemas, and quick commands remain on-device.
