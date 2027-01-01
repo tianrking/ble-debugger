@@ -23,7 +23,7 @@ android {
         applicationId = "eu.w0x7ce.bledebugger"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "1.0.0"
         testApplicationId = "eu.w0x7ce.bledebugger.tests"
         testInstrumentationRunner = "android.test.runner.AndroidJUnitRunner"
