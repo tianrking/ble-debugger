@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.StarOutline
@@ -208,6 +209,22 @@ fun ScanScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
+                            .background(LabColors.Surface)
+                            .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(10.dp))
+                            .clickable { viewModel.setSettingsDialogVisible(true) }
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.cd_settings),
+                            tint = LabColors.TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
                             .background(LabColors.CardElevated)
                             .border(0.75.dp, LabColors.HairlineStrong, RoundedCornerShape(10.dp))
                             .clickable {
@@ -228,23 +245,6 @@ fun ScanScreen(
                     }
                 }
             }
-
-            Spacer(Modifier.height(10.dp))
-            // Live BLE 5.0 is primary default (left); Sandbox Demo is strictly manual opt-in (right)
-            val demoLbl = stringResource(R.string.scan_mode_demo)
-            val realLbl = stringResource(R.string.scan_mode_real)
-            SegmentedControl(
-                items = listOf(false, true),
-                selectedItem = state.isDemoMode,
-                labelProvider = { if (it) demoLbl else realLbl },
-                onSelect = { wantDemo ->
-                    if (wantDemo && !state.isDemoMode) {
-                        viewModel.switchToDemoMode()
-                    } else if (!wantDemo && state.isDemoMode) {
-                        onRequestRealBleScan()
-                    }
-                }
-            )
         }
 
         // 4-Slot Pinned Multi-Device RSSI Tracker

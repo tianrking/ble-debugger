@@ -24,10 +24,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -139,15 +143,26 @@ fun BleDebuggerApp(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                when (state.currentTab) {
-                    MainTab.SCAN -> ScanScreen(
-                        state = state,
-                        viewModel = viewModel,
-                        onRequestRealBleScan = onRequestRealBleScan
-                    )
-                    MainTab.DEBUG -> DebugScreen(state, viewModel)
-                    MainTab.SCOPE -> ScopeScreen(state, viewModel)
-                    MainTab.LAB -> LabScreen(state, viewModel)
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (state.isDemoMode) {
+                        DemoWalkthroughBanner(
+                            step = state.demoGuideStep,
+                            onNext = { viewModel.advanceDemoGuideStep() },
+                            onExitToReal = { viewModel.exitDemoToLiveMode(onRequestRealBleScan) }
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        when (state.currentTab) {
+                            MainTab.SCAN -> ScanScreen(
+                                state = state,
+                                viewModel = viewModel,
+                                onRequestRealBleScan = onRequestRealBleScan
+                            )
+                            MainTab.DEBUG -> DebugScreen(state, viewModel)
+                            MainTab.SCOPE -> ScopeScreen(state, viewModel)
+                            MainTab.LAB -> LabScreen(state, viewModel)
+                        }
+                    }
                 }
 
                 // Floating Toast Capsule
@@ -185,6 +200,20 @@ fun BleDebuggerApp(
                     }
                 }
             }
+        }
+
+        if (state.showSettingsDialog) {
+            SettingsDialog(
+                appLanguage = state.appLanguage,
+                isDemoMode = state.isDemoMode,
+                onOpenLanguage = {
+                    viewModel.setSettingsDialogVisible(false)
+                    viewModel.setLanguageDialogVisible(true)
+                },
+                onEnterDemo = { viewModel.enterDemoGuide() },
+                onExitDemo = { viewModel.exitDemoToLiveMode(onRequestRealBleScan) },
+                onDismiss = { viewModel.setSettingsDialogVisible(false) }
+            )
         }
 
         if (state.showLanguageDialog) {
@@ -263,6 +292,182 @@ private fun LanguagePickerDialog(
                         }
                     }
                 }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close), color = LabColors.TextMuted)
+            }
+        }
+    )
+}
+
+@Composable
+private fun DemoWalkthroughBanner(
+    step: Int,
+    onNext: () -> Unit,
+    onExitToReal: () -> Unit
+) {
+    val clamped = step.coerceIn(0, 3)
+    val guideRes = when (clamped) {
+        0 -> R.string.guide_step_1
+        1 -> R.string.guide_step_2
+        2 -> R.string.guide_step_3
+        else -> R.string.guide_step_4
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(LabColors.SysAmber.copy(alpha = 0.13f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(LabColors.SysAmber.copy(alpha = 0.22f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    stringResource(R.string.guide_badge, clamped + 1),
+                    style = MonoStyle.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = LabColors.SysAmber)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (clamped < 3) {
+                    Text(
+                        stringResource(R.string.guide_exit_real),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = LabColors.TextSecondary,
+                        modifier = Modifier.clickable(onClick = onExitToReal)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(LabColors.SysAmber)
+                            .clickable(onClick = onNext)
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.guide_next),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LabColors.Background
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(LabColors.RxGreen)
+                            .clickable(onClick = onExitToReal)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.guide_finish_real),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LabColors.Background
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(guideRes),
+            fontSize = 11.5.sp,
+            lineHeight = 16.sp,
+            color = LabColors.TextPrimary
+        )
+    }
+    Box(modifier = Modifier.fillMaxWidth().height(0.75.dp).background(LabColors.SysAmber.copy(alpha = 0.35f)))
+}
+
+@Composable
+private fun SettingsDialog(
+    appLanguage: AppLanguage,
+    isDemoMode: Boolean,
+    onOpenLanguage: () -> Unit,
+    onEnterDemo: () -> Unit,
+    onExitDemo: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = LabColors.Surface,
+        shape = RoundedCornerShape(18.dp),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Settings, contentDescription = null, tint = LabColors.TxBlue, modifier = Modifier.size(19.dp))
+                Text(stringResource(R.string.settings_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextPrimary)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Language Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(LabColors.Card)
+                        .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenLanguage)
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_language_title), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LabColors.TextPrimary)
+                        Text(stringResource(R.string.settings_language_sub), fontSize = 10.sp, color = LabColors.TextMuted)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Default.Language, contentDescription = null, tint = LabColors.TxBlue, modifier = Modifier.size(14.dp))
+                        Text(appLanguage.shortBadge, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LabColors.TxBlue))
+                    }
+                }
+
+                // Guided Demo Walkthrough Re-entry Card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(LabColors.Card)
+                        .border(0.75.dp, if (isDemoMode) LabColors.SysAmber.copy(alpha = 0.5f) else LabColors.Hairline, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = LabColors.SysAmber, modifier = Modifier.size(16.dp))
+                        Text(stringResource(R.string.settings_demo_title), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LabColors.TextPrimary)
+                    }
+                    Text(stringResource(R.string.settings_demo_sub), fontSize = 11.sp, lineHeight = 15.sp, color = LabColors.TextMuted)
+                    Button(
+                        onClick = if (isDemoMode) onExitDemo else onEnterDemo,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isDemoMode) LabColors.RxGreen else LabColors.SysAmber.copy(alpha = 0.2f),
+                            contentColor = if (isDemoMode) LabColors.Background else LabColors.SysAmber
+                        )
+                    ) {
+                        Text(
+                            stringResource(if (isDemoMode) R.string.settings_exit_demo else R.string.settings_enter_demo),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                Text(
+                    stringResource(R.string.settings_about_footer),
+                    style = MonoStyle.copy(fontSize = 9.5.sp, color = LabColors.TextDim)
+                )
             }
         },
         confirmButton = {

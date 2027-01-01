@@ -122,6 +122,8 @@ data class BleDebuggerUiState(
     val currentTab: MainTab = MainTab.SCAN,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showLanguageDialog: Boolean = false,
+    val showSettingsDialog: Boolean = false,
+    val demoGuideStep: Int = 0,
     val isDemoMode: Boolean = false,
     val isScanning: Boolean = false,
     val scanSearchQuery: String = "",
@@ -218,22 +220,28 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
             _uiState.update { it.copy(scope = it.scope.copy(activeSchema = savedSchema)) }
         }
 
-        // Always start directly in clean Live BLE mode; Sandbox Demo is strictly manual opt-in
-        app.store.markFirstLaunchCompleted()
-        _uiState.update {
-            it.copy(
-                currentTab = MainTab.SCAN,
-                isDemoMode = false,
-                isScanning = false,
-                devices = emptyList(),
-                pinnedRssiAddresses = emptyList(),
-                sessions = emptyList(),
-                activeSessionId = "",
-                scope = ScopeUiState(activeSchema = savedSchema ?: BinaryProtocolDecoder.defaultFocSchema),
-                benchmark = idleBenchmarkMetrics(),
-                aiHeatmap = emptyList(),
-                aiInference = null
-            )
+        // Show interactive guided demo walkthrough ONLY on brand-new first launch.
+        // Every subsequent launch opens straight into pure Real BLE mode (re-enterable via Settings).
+        val isFirstLaunch = !app.store.hasCompletedFirstLaunch()
+        if (isFirstLaunch) {
+            app.store.markFirstLaunchCompleted()
+            enterDemoGuide(showToastMsg = false)
+        } else {
+            _uiState.update {
+                it.copy(
+                    currentTab = MainTab.SCAN,
+                    isDemoMode = false,
+                    isScanning = false,
+                    devices = emptyList(),
+                    pinnedRssiAddresses = emptyList(),
+                    sessions = emptyList(),
+                    activeSessionId = "",
+                    scope = ScopeUiState(activeSchema = savedSchema ?: BinaryProtocolDecoder.defaultFocSchema),
+                    benchmark = idleBenchmarkMetrics(),
+                    aiHeatmap = emptyList(),
+                    aiInference = null
+                )
+            }
         }
         observeRealBleEvents()
         startSignalAndRssiEngine()
@@ -761,11 +769,51 @@ class BleDebuggerViewModel(application: Application) : AndroidViewModel(applicat
 
     // ==================== NAVIGATION & I18N ====================
     fun selectTab(tab: MainTab) {
-        _uiState.update { it.copy(currentTab = tab) }
+        val syncedStep = when (tab) {
+            MainTab.SCAN -> 0
+            MainTab.DEBUG -> 1
+            MainTab.SCOPE -> 2
+            MainTab.LAB -> 3
+        }
+        _uiState.update { it.copy(currentTab = tab, demoGuideStep = if (it.isDemoMode) syncedStep else it.demoGuideStep) }
     }
 
     fun setLanguageDialogVisible(visible: Boolean) {
         _uiState.update { it.copy(showLanguageDialog = visible) }
+    }
+
+    fun setSettingsDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showSettingsDialog = visible) }
+    }
+
+    fun enterDemoGuide(showToastMsg: Boolean = true) {
+        app.scannerController.stopScanning()
+        _uiState.update { it.copy(showSettingsDialog = false, demoGuideStep = 0, currentTab = MainTab.SCAN) }
+        enterDemoSandboxState(showToastMsg = showToastMsg)
+    }
+
+    fun advanceDemoGuideStep() {
+        val next = (_uiState.value.demoGuideStep + 1).coerceAtMost(3)
+        val nextTab = when (next) {
+            0 -> MainTab.SCAN
+            1 -> MainTab.DEBUG
+            2 -> MainTab.SCOPE
+            else -> MainTab.LAB
+        }
+        _uiState.update { it.copy(demoGuideStep = next, currentTab = nextTab) }
+    }
+
+    fun exitDemoToLiveMode(onRequestRealBleScan: () -> Unit) {
+        clearAllDemoState()
+        _uiState.update {
+            it.copy(
+                showSettingsDialog = false,
+                isDemoMode = false,
+                demoGuideStep = 0,
+                currentTab = MainTab.SCAN
+            )
+        }
+        onRequestRealBleScan()
     }
 
     fun setAppLanguage(language: AppLanguage) {

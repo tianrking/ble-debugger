@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -98,6 +99,17 @@ fun LabScreen(state: BleDebuggerUiState, viewModel: BleDebuggerViewModel) {
                 ) {
                     Icon(Icons.Default.Language, contentDescription = stringResource(R.string.action_language), tint = LabColors.TextSecondary, modifier = Modifier.size(14.dp))
                     Text(state.appLanguage.shortBadge, style = MonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LabColors.TextSecondary))
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(LabColors.Surface)
+                        .border(0.75.dp, LabColors.Hairline, RoundedCornerShape(10.dp))
+                        .clickable { viewModel.setSettingsDialogVisible(true) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.cd_settings), tint = LabColors.TextSecondary, modifier = Modifier.size(15.dp))
                 }
                 LabBadge("PRO", LabColors.SysAmber)
             }
