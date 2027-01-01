@@ -1,0 +1,2 @@
+-keepattributes *Annotation*, Signature
+-keepclassmembers class eu.w0x7ce.bledeck.core.model.** { *; }

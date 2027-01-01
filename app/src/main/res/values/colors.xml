@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bd_bg">#080B10</color>
+    <color name="bd_surface">#0F141C</color>
+    <color name="bd_primary">#38BDF8</color>
+    <color name="bd_icon_bg">#0B1018</color>
+</resources>
