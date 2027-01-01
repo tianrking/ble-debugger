@@ -6,17 +6,17 @@ plugins {
 }
 
 android {
-    namespace = "eu.w0x7ce.bledeck"
+    namespace = "eu.w0x7ce.bledebugger"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "eu.w0x7ce.bledeck"
+        applicationId = "eu.w0x7ce.bledebugger"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        testApplicationId = "eu.w0x7ce.bledeck.tests"
+        testApplicationId = "eu.w0x7ce.bledebugger.tests"
         testInstrumentationRunner = "android.test.runner.AndroidJUnitRunner"
     }
 

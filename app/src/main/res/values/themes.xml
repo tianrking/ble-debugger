@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.BleDeck" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.BleDebugger" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bd_bg</item>
         <item name="android:statusBarColor">@color/bd_bg</item>
         <item name="android:navigationBarColor">#0B0F17</item>

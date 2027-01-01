@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BleDeck</string>
-    <string name="play_title">BleDeck: BLE &amp; BT Protocol Lab</string>
+    <string name="app_name">BLE Debugger</string>
+    <string name="play_title">BLE Debugger: BLE &amp; BT Protocol Lab</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_scan">Scan</string>
@@ -59,6 +59,8 @@
     <string name="scan_connect">Connect</string>
     <string name="scan_open_spp">Open SPP</string>
     <string name="scan_non_connectable">Non-Conn</string>
+    <string name="cd_filter">Filter</string>
+    <string name="cd_favorite">Favorite</string>
     <string name="scan_raw_ad_title">RAW AD Byte Inspector (TLV)</string>
     <string name="scan_raw_ad_hint">Tap any colored segment (Length | AD Type | Payload) to highlight its semantic field:</string>
 

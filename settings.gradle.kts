@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BleDeck"
+rootProject.name = "ble-debugger"
 include(":app")

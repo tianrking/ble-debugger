@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BleDeck</string>
-    <string name="play_title">BleDeck: BLE &amp; BT Protocol Lab</string>
+    <string name="app_name">BLE Debugger</string>
+    <string name="play_title">BLE Debugger: BLE &amp; BT Protocol Lab</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_scan">扫描</string>
@@ -59,6 +59,8 @@
     <string name="scan_connect">连接</string>
     <string name="scan_open_spp">打开 SPP</string>
     <string name="scan_non_connectable">不可连接</string>
+    <string name="cd_filter">过滤</string>
+    <string name="cd_favorite">收藏</string>
     <string name="scan_raw_ad_title">RAW AD 字节剖析器 (TLV)</string>
     <string name="scan_raw_ad_hint">点击任意颜色段（Length | AD Type | Payload）同步高亮对应语义字段：</string>
 
